@@ -3173,7 +3173,7 @@ final class TerraceScene: SKScene {
                 anchors = [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
             case .negX:
                 anchors = [(-hw * 0.92, hd), (-hw * 0.68, hd)]
-            case .negZ:
+            case .negZ, .none:
                 anchors = [(hw, -hd * 0.92), (hw, -hd * 0.68)]
             }
             for (idx, (gx, gz)) in anchors.enumerated() {
@@ -3997,7 +3997,7 @@ final class TerraceScene: SKScene {
                         anchors = [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
                     case .negX:
                         anchors = [(-hw * 0.92, hd), (-hw * 0.68, hd)]
-                    case .negZ:
+                    case .negZ, .none:
                         anchors = [(hw, -hd * 0.92), (hw, -hd * 0.68)]
                     }
                     for (idx, (gx, gz)) in anchors.enumerated() {
