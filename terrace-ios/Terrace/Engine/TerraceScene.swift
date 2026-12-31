@@ -3165,13 +3165,17 @@ final class TerraceScene: SKScene {
             let leafMid = isLightTheme ? UIColor(hex: 0x548F5A) : UIColor(hex: 0x6DB075)
             let bloomA = UIColor(hex: 0xE43F7C)
             let bloomB = UIColor(hex: 0xF57662)
-            let anchors: [(CGFloat, CGFloat)] = side == .posX
-                ? [(hw, -hd * 0.80), (hw, 0), (hw, hd * 0.80)]
-                : side == .posZ
-                    ? [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
-                    : side == .negX
-                        ? [(-hw * 0.92, hd), (-hw * 0.68, hd)]
-                        : [(hw, -hd * 0.92), (hw, -hd * 0.68)]
+            let anchors: [(CGFloat, CGFloat)]
+            switch side {
+            case .posX:
+                anchors = [(hw, -hd * 0.80), (hw, 0), (hw, hd * 0.80)]
+            case .posZ:
+                anchors = [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
+            case .negX:
+                anchors = [(-hw * 0.92, hd), (-hw * 0.68, hd)]
+            case .negZ:
+                anchors = [(hw, -hd * 0.92), (hw, -hd * 0.68)]
+            }
             for (idx, (gx, gz)) in anchors.enumerated() {
                 let tp = worldPoint(gx, h * 0.88, gz)
                 let drop = CGFloat(24 + (idx % 2) * 8)
@@ -3985,13 +3989,17 @@ final class TerraceScene: SKScene {
                     let leafMid = (isLightTheme ? UIColor(hex: 0x548F5A) : UIColor(hex: 0x6DB075)).cgColor
                     let bloomA = UIColor(hex: 0xE43F7C).cgColor
                     let bloomB = UIColor(hex: 0xF57662).cgColor
-                    let anchors: [(CGFloat, CGFloat)] = side == .posX
-                        ? [(hw, -hd * 0.80), (hw, 0), (hw, hd * 0.80)]
-                        : side == .posZ
-                            ? [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
-                            : side == .negX
-                                ? [(-hw * 0.92, hd), (-hw * 0.68, hd)]
-                                : [(hw, -hd * 0.92), (hw, -hd * 0.68)]
+                    let anchors: [(CGFloat, CGFloat)]
+                    switch side {
+                    case .posX:
+                        anchors = [(hw, -hd * 0.80), (hw, 0), (hw, hd * 0.80)]
+                    case .posZ:
+                        anchors = [(-hw * 0.80, hd), (0, hd), (hw * 0.80, hd)]
+                    case .negX:
+                        anchors = [(-hw * 0.92, hd), (-hw * 0.68, hd)]
+                    case .negZ:
+                        anchors = [(hw, -hd * 0.92), (hw, -hd * 0.68)]
+                    }
                     for (idx, (gx, gz)) in anchors.enumerated() {
                         let tp = proj(x + gx, y + h * 0.88, z + gz)
                         let drop = CGFloat(24 + (idx % 2) * 8) * zScale
