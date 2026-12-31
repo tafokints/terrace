@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none';" />
+  <meta name="theme-color" content="#e7dfd1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <title>TERRACE — Privacy &amp; Support</title>
+  <style>
+    @font-face {
+      font-family: 'FrauncesDisplay';
+      src: url('./fonts/fraunces-soft-700.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'FigtreeUI';
+      src: url('./fonts/figtree-500-700.woff2') format('woff2');
+      font-weight: 500 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      --bg: #e7dfd1;
+      --card: #fbf3e2;
+      --ink: #2a1e17;
+      --muted: #5d4a3d;
+      --accent: #a63a1c;
+      --accent-ink: #fdf6e8;
+      --border: rgba(110, 78, 52, 0.24);
+      --rule: rgba(110, 78, 52, 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(.light) {
+        --bg: #231d31;
+        --card: #2c2328;
+        --ink: #f8eedb;
+        --muted: #cabcb1;
+        --accent: #df9642;
+        --accent-ink: #231814;
+        --border: rgba(248, 238, 219, 0.18);
+        --rule: rgba(248, 238, 219, 0.10);
+      }
+    }
+    html.dark {
+      --bg: #231d31;
+      --card: #2c2328;
+      --ink: #f8eedb;
+      --muted: #cabcb1;
+      --accent: #df9642;
+      --accent-ink: #231814;
+      --border: rgba(248, 238, 219, 0.18);
+      --rule: rgba(248, 238, 219, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: max(28px, calc(env(safe-area-inset-top) + 12px)) max(18px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'FigtreeUI', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      position: relative;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 32px 28px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 12px 32px rgba(24, 16, 12, 0.12);
+    }
+    main::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      pointer-events: none;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-family: 'FrauncesDisplay', Georgia, serif;
+      font-size: 32px;
+      letter-spacing: 0.03em;
+    }
+    .sub {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 16px;
+      color: var(--accent);
+    }
+    p, li { font-size: 14.5px; color: var(--ink); }
+    ul { padding-left: 18px; }
+    a { color: var(--accent); font-weight: 600; }
+    a:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 22px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+  </style>
+  <script>
+    try {
+      const pref = localStorage.getItem('terrace_theme_pref');
+      if (pref === 'light') document.documentElement.classList.add('light');
+      else if (pref === 'dark') document.documentElement.classList.add('dark');
+      const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+      const syncThemeColor = () => {
+        const isDark = pref === 'dark' || (pref !== 'light' && Boolean(mq && mq.matches));
+        const tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', isDark ? '#231d31' : '#e7dfd1');
+      };
+      syncThemeColor();
+      if (mq && mq.addEventListener && pref !== 'light' && pref !== 'dark') {
+        mq.addEventListener('change', syncThemeColor);
+      }
+    } catch {}
+  </script>
+</head>
+<body>
+  <main>
+    <h1>TERRACE</h1>
+    <p class="sub">Privacy Policy &amp; Player Support, Effective January 2027</p>
+
+    <h2>Offline by Design</h2>
+    <p>TERRACE is designed to be played offline without creating an account. We do not collect personal information, do not include third-party advertising or analytics SDKs, and never sell or share player data.</p>
+
+    <h2>Local Storage &amp; Optional Apple Services</h2>
+    <ul>
+      <li><strong>Web / PWA:</strong> Your personal best scores, Daily Tower streak, 7-day skyline history, unlocked palettes, challenge nickname, paused tower snapshot, and audio/theme preferences are stored locally in your browser via <code>localStorage</code> and never leave your device. You can erase all local data anytime inside Courtyard Folio.</li>
+      <li><strong>Native iOS App:</strong> Best scores, Daily Tower streaks, Courtyard Laurels, unlocked styles, and 7-day skyline silhouettes are stored on-device (<code>UserDefaults</code>) and optionally synced across your own Apple devices via Apple iCloud Key-Value Storage (<code>NSUbiquitousKeyValueStore</code>, controlled in-app or via iOS iCloud Settings). Audio/theme preferences and your optional Challenge Name stay strictly local to the device.</li>
+      <li><strong>Game Center (iOS):</strong> If you are signed into Apple Game Center, your high scores for Monument, Daily, Rush 25, and Pure (Zen excluded) are submitted to Apple's Game Center leaderboards under Apple's privacy policy.</li>
+      <li><strong>Shared Challenge Links &amp; Postcards:</strong> If you enter an optional Challenge Name in Courtyard Folio, it is appended as a <code>?by=</code> query parameter only when you explicitly copy or share a challenge link. Exporting a 9:16 tower postcard renders an image locally on your device; Photo Library write permission on iOS is requested only if you choose to save a postcard to Photos.</li>
+    </ul>
+
+    <h2>Children's Privacy &amp; 2027 Regional Age Assurance</h2>
+    <p>TERRACE is an all-ages (4+) general-audience architectural stacking game built without user accounts, social feeds, user-to-user chat, in-app behavioral tracking, or third-party advertising SDKs, and does not knowingly collect personal information from children or adults.</p>
+    <p>Where required by regional age-assurance laws (including California's Digital Age Assurance Act / AB 1043, Texas SB 2420, and Brazil's ECA Digital), the native iOS app may request an operating-system age bracket via Apple's <code>DeclaredAgeRange</code> framework on iOS 26.2+. TERRACE never receives your birthdate, keeps any returned age range strictly in memory for the active session, never transmits it to external servers, and never uses it for advertising, analytics, or profiling.</p>
+
+    <h2>Contact &amp; Support</h2>
+    <p>Questions, bug reports, or privacy requests? Visit our <a href="./support.html">Player Support &amp; FAQ page</a> or email <a href="mailto:support@terracegame.app">support@terracegame.app</a>.</p>
+
+    <a class="back" href="./">Return to TERRACE</a>
+  </main>
+</body>
+</html>

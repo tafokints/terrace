@@ -1,0 +1,50 @@
+name: Deploy TERRACE Web, Privacy & Support (GitHub Pages)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "terrace-pwa/**"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required PWA & App Store web compliance files
+        run: |
+          test -f terrace-pwa/index.html
+          test -f terrace-pwa/privacy.html
+          test -f terrace-pwa/support.html
+          test -f terrace-pwa/sw.js
+          test -f terrace-pwa/manifest.webmanifest
+          test -f terrace-pwa/.well-known/apple-app-site-association
+          touch terrace-pwa/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "terrace-pwa"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

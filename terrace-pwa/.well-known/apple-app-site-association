@@ -1,0 +1,51 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.terracegame.terrace"],
+        "components": [
+          {
+            "/": "/",
+            "?": { "mode": "*" },
+            "comment": "Matches TERRACE root challenge and Daily deep links"
+          },
+          {
+            "/": "/",
+            "?": { "m": "*" },
+            "comment": "Matches short ?m= challenge links"
+          },
+          {
+            "/": "/index.html",
+            "?": { "mode": "*" },
+            "comment": "Matches PWA /index.html challenge and Daily deep links"
+          },
+          {
+            "/": "/index.html",
+            "?": { "m": "*" },
+            "comment": "Matches PWA /index.html short ?m= challenge links"
+          },
+          {
+            "/": "/",
+            "?": { "beat": "*" },
+            "comment": "Matches direct ?beat= challenge links"
+          },
+          {
+            "/": "/index.html",
+            "?": { "beat": "*" },
+            "comment": "Matches PWA /index.html ?beat= challenge links"
+          },
+          {
+            "/": "/",
+            "?": { "s": "*" },
+            "comment": "Matches short ?s= challenge links"
+          },
+          {
+            "/": "/index.html",
+            "?": { "s": "*" },
+            "comment": "Matches PWA /index.html short ?s= challenge links"
+          }
+        ]
+      }
+    ]
+  }
+}
