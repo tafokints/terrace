@@ -177,11 +177,19 @@ jobs:
           printf '%s' "$ASC_PRIVATE_KEY_BASE64" | tr -d '[:space:]' | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           IPA_FILE=$(find "$RUNNER_TEMP/export" -name "*.ipa" | head -n 1)
           echo "Uploading IPA: $IPA_FILE"
+          UPLOAD_LOG="$RUNNER_TEMP/altool.log"
+          set +e
           xcrun altool --upload-app \
             --type ios \
             --file "$IPA_FILE" \
             --apiKey "$ASC_KEY_ID" \
-            --apiIssuer "$ASC_ISSUER_ID"
+            --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$UPLOAD_LOG"
+          ALTOOL_RC=${PIPESTATUS[0]}
+          set -e
+          if [ "$ALTOOL_RC" -ne 0 ] || ! grep -q "UPLOAD SUCCEEDED" "$UPLOAD_LOG"; then
+            echo "::error::App Store Connect upload did not succeed (rc=$ALTOOL_RC). Check altool output above."
+            exit 1
+          fi
 
       - name: Clean up temporary signing material
         if: always()
