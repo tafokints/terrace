@@ -127,7 +127,7 @@ enum GameMode: String, CaseIterable, Identifiable, Codable {
 
     var leaderboardID: String? {
         guard self != .zen else { return nil }
-        return "com.terracegame.terrace.lb.\(rawValue)"
+        return "io.github.tafokints.terrace.lb.\(rawValue)"
     }
 
     static let pillarCases: [GameMode] = [.monument, .daily, .rush]

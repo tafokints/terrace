@@ -26,7 +26,7 @@
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleURLName</key>
-      <string>com.terracegame.terrace</string>
+      <string>io.github.tafokints.terrace</string>
       <key>CFBundleURLSchemes</key>
       <array>
         <string>terrace</string>

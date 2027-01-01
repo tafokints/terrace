@@ -23,7 +23,7 @@ Universal native **iOS / iPadOS** (SwiftUI + SpriteKit) app and **100% offline W
 
 1. **Enroll in the Apple Developer Program** ($99/year at [developer.apple.com](https://developer.apple.com)) and note your **10-character Team ID**.
 2. **Configure Apple Developer Portal & App Store Connect (in any browser):**
-   - **Identifiers → App IDs:** Register `com.terracegame.terrace` with **Game Center**, **iCloud (Key-Value Storage)**, **Associated Domains**, and **Declared Age Range** enabled.
+   - **Identifiers → App IDs:** Register `io.github.tafokints.terrace` with **Game Center**, **iCloud (Key-Value Storage)**, **Associated Domains**, and **Declared Age Range** enabled.
    - **Certificates & Profiles:** Create an **Apple Distribution** certificate (export as `.p12` — can be generated in-browser or with OpenSSL CSR) and an **App Store Connect** provisioning profile (`.mobileprovision`) for your App ID.
    - **App Store Connect → Users and Access → Integrations → App Store Connect API:** Generate an API Key (`.p8` file, `Key ID`, and `Issuer ID`) with **App Manager** role.
    - **App Store Connect → Apps → New App:** Paste the Name, Subtitle, Description, Keywords, Privacy Policy URL, Support URL, 2027 Age Rating answers, and 4 Game Center leaderboards from [`terrace-ios/APP_STORE_LAUNCH_KIT.md`](./terrace-ios/APP_STORE_LAUNCH_KIT.md), and upload the PNGs from `app-store-screenshots/`.

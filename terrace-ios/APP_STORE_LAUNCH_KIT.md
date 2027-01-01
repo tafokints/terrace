@@ -100,7 +100,7 @@ Complete **App Information → Age Rating → Edit**:
   2. Outside regulated jurisdictions, `isEligibleForAgeFeatures` returns `false` and the player sees **zero prompts**.
   3. Inside regulated jurisdictions (California from Jan 1, 2027 on iOS 27.3+; Texas; Brazil; and future regions added by Apple), it requests the statutory brackets (`ageGates: 13, 16, 18` → `<13`, `13–15`, `16–17`, `18+`).
   4. Returned brackets stay strictly in memory for the current session, are **never** written to disk/iCloud, **never** transmitted to any server, **never** used for ads/analytics, and **never** block 4+ gameplay if the user declines or uses an older OS/account.
-- **Required Apple Developer Portal Step:** Enable the self-serve **Declared Age Range** capability on your App ID (`Identifiers → com.terracegame.terrace → Capabilities → Declared Age Range`) or in Xcode (`Signing & Capabilities → + Capability → Declared Age Range`).
+- **Required Apple Developer Portal Step:** Enable the self-serve **Declared Age Range** capability on your App ID (`Identifiers → io.github.tafokints.terrace → Capabilities → Declared Age Range`) or in Xcode (`Signing & Capabilities → + Capability → Declared Age Range`).
 - **Sandbox QA on iPhone (iOS 26.2+ / 27.3+):** Go to `Settings → Developer → Sandbox Apple Account → Manage → Age Assurance` to test `13–15`, `16–17`, `18+`, and `Declined` flows on a physical device (Simulator is unsupported by Apple for `DeclaredAgeRange`).
 - **Future Updates (`PermissionKit`):** If a future version adds accounts, ads, chat, or raises the age rating, check `AgeRangeService.shared.requiredRegulatoryFeatures` and present a `SignificantAppUpdateTopic` via `PermissionKit`.
 - *(Disclaimer: This technical implementation and documentation are engineering tools, not formal legal advice. Consult qualified counsel if you want a formal jurisdictional compliance review.)*
@@ -140,20 +140,20 @@ Before publishing in any of the 27 EU storefronts, declare your status in **App 
    open Terrace.xcodeproj
    ```
 3. **Signing & Capabilities (`Terrace` target):**
-   - Select your Apple Developer Team and verify `PRODUCT_BUNDLE_IDENTIFIER` (`com.terracegame.terrace`, or customize consistently across `project.yml`, `Info.plist`, `GameModels.swift`, and `apple-app-site-association`).
+   - Select your Apple Developer Team and verify `PRODUCT_BUNDLE_IDENTIFIER` (`io.github.tafokints.terrace`, or customize consistently across `project.yml`, `Info.plist`, `GameModels.swift`, and `apple-app-site-association`).
    - Confirm all 4 capabilities are active on your App ID & provisioning profile:
      1. **Game Center**
      2. **iCloud (Key-Value Storage)**
-     3. **Associated Domains** (`applinks:terracegame.app`)
+     3. **Associated Domains** (`applinks:tafokints.github.io`)
      4. **Declared Age Range** (`com.apple.developer.declared-age-range`)
 4. **Host Web Companion Files (`terrace-pwa/`):**
    - Replace `TEAMID` in `terrace-pwa/.well-known/apple-app-site-association` with your 10-character Apple Developer Team ID and serve it over HTTPS with `Content-Type: application/json` (no redirects).
    - Host `terrace-pwa/privacy.html` and `terrace-pwa/support.html` over HTTPS (and update `support@terracegame.app` if using your own domain).
 5. **Create 4 Game Center Classic Leaderboards (Higher is Better) in App Store Connect → Services → Game Center:**
-   - `com.terracegame.terrace.lb.monument` — *Monument*
-   - `com.terracegame.terrace.lb.daily` — *Daily Tower*
-   - `com.terracegame.terrace.lb.rush` — *Rush 25*
-   - `com.terracegame.terrace.lb.pure` — *Pure Precision*
+   - `io.github.tafokints.terrace.lb.monument` — *Monument*
+   - `io.github.tafokints.terrace.lb.daily` — *Daily Tower*
+   - `io.github.tafokints.terrace.lb.rush` — *Rush 25*
+   - `io.github.tafokints.terrace.lb.pure` — *Pure Precision*
    *(Calm Flow Zen is intentionally unranked.)*
 6. **Capture Required Storefront Screenshots (Real Device or Simulator):**
    - **iPhone 6.9" Display** (`1320×2868` or `1290×2796`) — mandatory

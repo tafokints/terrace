@@ -4,7 +4,7 @@
 <dict>
   <key>com.apple.developer.associated-domains</key>
   <array>
-    <string>applinks:terracegame.app</string>
+    <string>applinks:tafokints.github.io</string>
   </array>
   <key>com.apple.developer.declared-age-range</key>
   <true/>

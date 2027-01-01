@@ -22,8 +22,8 @@ Universal native iPhone & iPad implementation of **TERRACE v36** engineered for 
    open Terrace.xcodeproj
    ```
 3. In Xcode → **Signing & Capabilities**:
-   - Select your Apple Developer Team and customize `PRODUCT_BUNDLE_IDENTIFIER` (`com.terracegame.terrace`) if needed.
-   - Verify **Game Center**, **iCloud (Key-Value Storage)**, **Associated Domains** (`applinks:terracegame.app`), and **Declared Age Range** capabilities are checked.
+   - Select your Apple Developer Team and customize `PRODUCT_BUNDLE_IDENTIFIER` (`io.github.tafokints.terrace`) if needed.
+   - Verify **Game Center**, **iCloud (Key-Value Storage)**, **Associated Domains** (`applinks:tafokints.github.io`), and **Declared Age Range** capabilities are checked.
    - Before live release: replace `TEAMID` in `terrace-pwa/.well-known/apple-app-site-association` with your 10-character Apple Developer Team ID and host `terrace-pwa/privacy.html` & `terrace-pwa/support.html` over HTTPS for your App Store Connect Privacy Policy and Support URLs.
    - `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, `PrivacyInfo.xcprivacy`, `ITSAppUsesNonExemptEncryption = false`, and all 5 OFL fonts are already bundled.
 4. Connect your iPhone or iPad and hit **Run (⌘R)**.
@@ -31,7 +31,7 @@ Universal native iPhone & iPad implementation of **TERRACE v36** engineered for 
 ## App Store Connect Leaderboards
 
 Create 4 Classic Leaderboards (Higher is Better) matching `GameMode.leaderboardID` (Calm Flow Zen is intentionally unranked):
-- `com.terracegame.terrace.lb.monument`
-- `com.terracegame.terrace.lb.daily`
-- `com.terracegame.terrace.lb.rush`
-- `com.terracegame.terrace.lb.pure`
+- `io.github.tafokints.terrace.lb.monument`
+- `io.github.tafokints.terrace.lb.daily`
+- `io.github.tafokints.terrace.lb.rush`
+- `io.github.tafokints.terrace.lb.pure`
