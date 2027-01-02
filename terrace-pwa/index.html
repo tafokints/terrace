@@ -948,8 +948,7 @@
     }
 
     .zen-pill-btn.slot-hidden {
-      opacity: 0;
-      pointer-events: none;
+      display: none;
     }
 
     html.light .zen-pill-btn {
@@ -2067,6 +2066,291 @@
       .btn-stamp:active, .btn-ticket:active, .icon-btn:active, .mode-pill:active, .zen-pill-btn:active, .ticket-timer.tick,
       .frenzy-pip.lit, .frenzy-pip.frenzy { transform: none !important; }
     }
+
+    /* 4-Tab Arch Mode Grid & Quick Pills Row */
+    .mode-grid {
+      max-width: 424px;
+      grid-template-columns: 1.06fr 0.94fr 1.02fr 0.98fr;
+      gap: 6px;
+      padding: 6px 10px 0;
+    }
+    .mode-pill {
+      font-size: 12px;
+      padding: 18px 4px max(15px, calc(env(safe-area-inset-bottom) + 6px));
+    }
+    .zen-slot {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .levels-pill-btn {
+      background: rgba(44, 31, 38, 0.86);
+      color: #fdebd2;
+      border-color: rgba(232, 166, 98, 0.48);
+    }
+    .levels-pill-btn:hover {
+      background: rgba(58, 40, 48, 0.94);
+    }
+    .levels-pill-btn .zen-pill-icon {
+      color: #e69d52;
+      opacity: 1;
+    }
+    html.light .levels-pill-btn {
+      background: rgba(252, 244, 228, 0.95);
+      color: #4f2c1c;
+      border-color: rgba(166, 58, 28, 0.40);
+    }
+    html.light .levels-pill-btn .zen-pill-icon {
+      color: #a63a1c;
+    }
+
+    /* Time Attack & Blueprint Goal Ticket (matches notched Rush paper ticket aesthetic) */
+    .sprint-ticket {
+      position: relative;
+      margin-top: 9px;
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 8px;
+      border: 1.5px solid var(--paper-rim);
+      overflow: hidden;
+      background-color: var(--paper);
+      filter: drop-shadow(0 2.5px 0 var(--paper-edge)) drop-shadow(0 6px 12px rgba(20, 12, 16, 0.22));
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      -webkit-mask-image:
+        radial-gradient(circle 5px at 0 50%, transparent 96%, #000 100%),
+        radial-gradient(circle 5px at 100% 50%, transparent 96%, #000 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        radial-gradient(circle 5px at 0 50%, transparent 96%, #000 100%),
+        radial-gradient(circle 5px at 100% 50%, transparent 96%, #000 100%);
+      mask-composite: intersect;
+    }
+    .sprint-goal-seg {
+      position: relative;
+      padding: 6px 13px 8px 15px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--paper-ink);
+      background: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sprint-clock-seg {
+      position: relative;
+      padding: 6px 15px 8px 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fdf6e8;
+      background: #2f5b41;
+      border-left: 1.5px dashed rgba(92, 66, 48, 0.34);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 140ms ease;
+    }
+    .sprint-clock-seg.urgent {
+      background: #b03024;
+    }
+    .sprint-clock-seg.flow {
+      background: linear-gradient(90deg, #b85b22 0%, #2a7f90 100%);
+    }
+    .sprint-split-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: rgba(34, 24, 30, 0.84);
+      color: #fdf6e8;
+      border: 1px solid rgba(255, 242, 222, 0.22);
+    }
+    .sprint-split-pill.ahead {
+      background: #2d6243;
+      color: #f4fff6;
+      border-color: rgba(180, 242, 198, 0.42);
+    }
+    .sprint-split-pill.behind {
+      background: #9f3524;
+      color: #fff4ef;
+      border-color: rgba(255, 206, 186, 0.38);
+    }
+
+    /* Breath-Focus Hold-to-Brace Button (0ms tap latency; optional slow-breath gesture!) */
+    .focus-brace-btn {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+      z-index: 18;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 1.5px solid var(--paper-rim);
+      background: rgba(251, 243, 226, 0.88);
+      color: #3a2a20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      box-shadow: 0 5px 16px rgba(24, 15, 12, 0.20);
+      transition: transform 140ms ease, background-color 140ms ease, opacity 160ms ease, box-shadow 140ms ease;
+    }
+    html:not(.light) .focus-brace-btn {
+      background: rgba(44, 34, 42, 0.84);
+      color: #f7ecda;
+      border-color: rgba(248, 232, 206, 0.24);
+    }
+    .focus-brace-btn.bracing {
+      transform: scale(0.94);
+      background: #d68a2c;
+      color: #23160d;
+      border-color: #ffe7a8;
+      box-shadow: 0 0 0 5px rgba(226, 166, 68, 0.28), 0 6px 18px rgba(20, 12, 8, 0.28);
+    }
+    .focus-brace-btn.depleted {
+      opacity: 0.45;
+    }
+    .focus-brace-ring {
+      position: absolute;
+      inset: -3px;
+      width: calc(100% + 6px);
+      height: calc(100% + 6px);
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .focus-brace-ring circle {
+      fill: none;
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+    .focus-brace-ring .ring-track { stroke: rgba(120, 88, 60, 0.16); }
+    .focus-brace-ring .ring-fill { stroke: #c4682c; transition: stroke-dashoffset 60ms linear; }
+    .focus-brace-btn.bracing .ring-fill { stroke: #fff6d4; }
+    .focus-brace-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    /* Courtyard Blueprints Level Selector Grid */
+    .blueprint-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      background: var(--well-bg, rgba(110, 78, 52, 0.08));
+      border: 1px solid var(--paper-rim);
+      font-size: 13px;
+    }
+    .blueprint-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 390px) {
+      .blueprint-grid { grid-template-columns: 1fr; }
+    }
+    .blueprint-card {
+      position: relative;
+      text-align: left;
+      padding: 11px 11px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--paper-rim);
+      background: var(--paper);
+      color: var(--paper-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 120ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .blueprint-card:hover {
+      border-color: var(--accent, #a63a1c);
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(32, 20, 14, 0.12);
+    }
+    .blueprint-card.cleared {
+      border-color: rgba(61, 98, 76, 0.65);
+    }
+    .blueprint-card.active-bp {
+      border-color: #a63a1c;
+      box-shadow: 0 0 0 2px rgba(166, 58, 28, 0.18);
+    }
+    .bp-top-row,
+    .bp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 6px;
+    }
+    .bp-num {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent, #a63a1c);
+    }
+    .bp-stars {
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: var(--paper-ink);
+    }
+    .bp-stars span {
+      opacity: 0.22;
+    }
+    .bp-stars span.on {
+      opacity: 1;
+      color: #d68b18;
+    }
+    html:not(.light) .bp-stars span.on {
+      color: #f5c84c;
+    }
+    .bp-name {
+      font-family: 'FrauncesDisplay', Georgia, serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+    .bp-desc {
+      font-size: 11.5px;
+      line-height: 1.3;
+      opacity: 0.8;
+    }
+    .bp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .bp-chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(110, 78, 52, 0.11);
+      color: var(--paper-ink);
+    }
+    .bp-chip.mod {
+      background: rgba(166, 58, 28, 0.14);
+      color: #963218;
+    }
+    html:not(.light) .bp-chip.mod {
+      background: rgba(224, 150, 66, 0.22);
+      color: #ffd38c;
+    }
   </style>
 </head>
 <body>
@@ -2137,13 +2421,33 @@
           <span class="ticket-bar" aria-hidden="true"><span id="hud-frenzy-bar" class="ticket-bar-fill"></span></span>
         </div>
       </div>
+      <div id="hud-sprint-ticket" class="hidden sprint-ticket">
+        <div id="hud-sprint-goal" class="sprint-goal-seg tabular">0 / 20</div>
+        <div id="hud-sprint-clock" class="sprint-clock-seg tabular">0.00s</div>
+      </div>
+      <div>
+        <span id="hud-split-pill" class="hidden sprint-split-pill tabular"></span>
+      </div>
       <div class="whisper-slot">
         <span id="hud-whisper" class="hidden whisper-pill tabular"></span>
       </div>
     </div>
+
+    <!-- Optional Hold-to-Focus Breath Gesture (0ms tap latency; Shift on keyboard) -->
+    <button id="btn-focus-brace" type="button" class="hidden focus-brace-btn pointer-auto" data-no-drop="true" aria-label="Hold to slow slab (Breath Focus)" title="Hold (or Shift) for Breath Focus">
+      <svg class="focus-brace-ring" viewBox="0 0 60 60" aria-hidden="true">
+        <circle class="ring-track" cx="30" cy="30" r="27"></circle>
+        <circle id="focus-ring-fill" class="ring-fill" cx="30" cy="30" r="27" stroke-dasharray="169.65" stroke-dashoffset="0"></circle>
+      </svg>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="7" />
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+      </svg>
+      <span class="focus-brace-label">Focus</span>
+    </button>
     <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Title Overlay: Clean Centered Woodcut Wordmark + Mode Cue + Synced Stamp CTA + 3 Wide Arch Tabs -->
+    <!-- Title Overlay: Clean Centered Woodcut Wordmark + Mode Cue + Synced Stamp CTA + 4 Wide Arch Tabs -->
     <section id="overlay-start" class="overlay-start pointer-none">
       <div class="title-block fade-up">
         <h1 class="sr-only">TERRACE</h1>
@@ -2175,6 +2479,13 @@
         </div>
 
         <div class="zen-slot pointer-auto" data-no-drop="true">
+          <button id="btn-open-levels" type="button" class="zen-pill-btn levels-pill-btn pointer-auto" data-no-drop="true" title="Play handcrafted Courtyard Blueprint levels">
+            <svg class="zen-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M8 9h8M8 13h5M8 17h3" />
+            </svg>
+            <span id="btn-levels-label">Levels (0/8)</span>
+          </button>
           <button id="btn-zen-toggle" type="button" class="zen-pill-btn pointer-auto" data-no-drop="true" aria-pressed="false" title="Toggle no-fail Zen calm flow">
             <svg class="zen-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 21c.5-6.5 4.5-11 14-14-1.5 9.5-6 13.5-14 14z" />
@@ -2209,6 +2520,34 @@
             </svg>
             <span>Rush 25</span>
           </button>
+          <button type="button" data-mode="timeattack" class="mode-pill" role="radio" aria-checked="false">
+            <span id="badge-sprint" class="hidden mode-pill-badge tabular">20F</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13.5" r="7.5" />
+              <path d="M12 13.5l3.2-3.2M9.5 3h5M12 3v3" />
+            </svg>
+            <span>Sprint</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Flush-Docked Courtyard Blueprints Sheet (8 Modular Handcrafted Levels!) -->
+    <section id="overlay-levels" class="hidden bottom-sheet-wrap sheet-scrim pointer-auto" role="dialog" aria-modal="true" aria-labelledby="levels-heading" data-no-drop="true">
+      <div class="sheet-card fade-up">
+        <div class="sheet-head-row">
+          <h2 id="levels-heading" class="sheet-heading">Courtyard Blueprints</h2>
+          <button id="btn-levels-x" type="button" class="sheet-close-x" aria-label="Close Courtyard Blueprints" title="Close">&times;</button>
+        </div>
+        <div class="folio-scroll-body">
+          <div class="blueprint-summary">
+            <span>Blueprints Completed</span>
+            <strong id="bp-progress-count" class="tabular">0 / 8 · 0★</strong>
+          </div>
+          <div id="blueprint-grid" class="blueprint-grid" role="group" aria-label="Modular Courtyard Blueprint levels"></div>
+        </div>
+        <div class="folio-sticky-footer">
+          <button id="btn-levels-close" type="button" class="btn-stamp btn-stamp-full">Back</button>
         </div>
       </div>
     </section>
@@ -2366,7 +2705,8 @@
           <div id="go-emoji-strip" class="go-emoji-strip" role="img" aria-label="Tower drop summary"></div>
         </div>
 
-        <div class="go-actions-primary">
+        <div class="go-actions-primary" style="gap:8px;">
+          <button id="btn-next-level" type="button" class="hidden btn-stamp btn-stamp-full">Next Blueprint →</button>
           <button id="btn-play-again" type="button" class="btn-stamp btn-stamp-full">Play Again</button>
         </div>
 
@@ -2489,6 +2829,8 @@
           label: 'Zen',
           cta: 'Enter Zen',
           subtitle: 'No-fail calm flow, pause anytime to save',
+          baseW: 180,
+          baseD: 180,
           baseSpeed: 124,
           maxSpeed: 174,
           tau: 50,
@@ -2502,9 +2844,339 @@
           hotDrop: false,
           rushSeconds: 0,
           daily: false,
+          holdBrace: true,
           minFloor: 42
+        },
+        timeattack: {
+          label: 'Time Attack',
+          cta: 'Start Sprint',
+          subtitle: 'Race to 20 stories as fast as you can',
+          baseW: 180,
+          baseD: 180,
+          baseSpeed: 232,
+          maxSpeed: 396,
+          tau: 16,
+          perfectRatio: 0.058,
+          perfectMs: 0.036,
+          expandStreak: 3,
+          expandGain: 14,
+          arches: false,
+          keystones: true,
+          keystonePeriod: 10,
+          streakBonus: true,
+          hotDrop: true,
+          rushSeconds: 0,
+          overtimeSeconds: 0,
+          timeAttack: true,
+          targetStories: 20,
+          flowMomentum: true,
+          holdBrace: false,
+          daily: false,
+          minFloor: 14
+        },
+        level: {
+          label: 'Blueprint',
+          cta: 'Play Blueprint',
+          subtitle: 'Handcrafted architectural challenge',
+          baseW: 180,
+          baseD: 180,
+          baseSpeed: 166,
+          maxSpeed: 290,
+          tau: 30,
+          perfectRatio: 0.052,
+          perfectMs: 0.032,
+          expandStreak: 5,
+          expandGain: 12,
+          arches: true,
+          keystones: true,
+          streakBonus: false,
+          hotDrop: true,
+          rushSeconds: 0,
+          overtimeSeconds: 0,
+          holdBrace: true,
+          daily: false,
+          minFloor: 7
         }
       };
+
+      // ============================================================
+      // Modular Courtyard Blueprints (8 Handcrafted Architectural Levels)
+      // Every level is pure declarative data: initial baseW/baseD, speed curve,
+      // tolerance, arch/keystone cadence, goal condition, and emotion-in-controls mods.
+      // ============================================================
+      const BLUEPRINT_LEVELS = [
+        {
+          id: 'cloister',
+          num: 'I',
+          name: 'Sunlit Cloister',
+          desc: 'Wide travertine foundation & unhurried rhythm.',
+          baseW: 210,
+          baseD: 210,
+          baseSpeed: 146,
+          maxSpeed: 224,
+          tau: 34,
+          perfectRatio: 0.062,
+          perfectMs: 0.038,
+          arches: true,
+          archPeriod: 5,
+          archOffset: 3,
+          keystones: true,
+          keystonePeriod: 10,
+          targetStories: 10,
+          targetBalconies: 0,
+          timeLimit: 0,
+          styleId: 'amalfi',
+          holdBrace: true,
+          star2Hint: '4+ Perfects',
+          star3Hint: '6+ Perfects',
+          evalStars: (st) => st.perfects >= 6 ? 3 : (st.perfects >= 4 ? 2 : 1),
+          chips: ['210×210', '10 Stories']
+        },
+        {
+          id: 'venetian',
+          num: 'II',
+          name: 'Venetian Spire',
+          desc: 'Slender 128×128 column — every drop matters.',
+          baseW: 128,
+          baseD: 128,
+          baseSpeed: 162,
+          maxSpeed: 268,
+          tau: 28,
+          perfectRatio: 0.056,
+          perfectMs: 0.034,
+          arches: true,
+          archPeriod: 5,
+          archOffset: 4,
+          keystones: true,
+          keystonePeriod: 6,
+          targetStories: 12,
+          targetBalconies: 0,
+          timeLimit: 0,
+          styleId: 'santorini',
+          holdBrace: true,
+          star2Hint: '5+ Perfects',
+          star3Hint: 'End width ≥ 84',
+          evalStars: (st, top) => (top && Math.min(top.w, top.d) >= 84) ? 3 : (st.perfects >= 5 ? 2 : 1),
+          chips: ['128×128', '12 Stories']
+        },
+        {
+          id: 'loggia',
+          num: 'III',
+          name: 'Asymmetric Loggia',
+          desc: 'Rectangular 218×122 palazzo — alternating rhythm.',
+          baseW: 218,
+          baseD: 122,
+          baseSpeed: 168,
+          maxSpeed: 278,
+          tau: 28,
+          perfectRatio: 0.054,
+          perfectMs: 0.034,
+          arches: true,
+          archPeriod: 4,
+          archOffset: 3,
+          keystones: true,
+          keystonePeriod: 10,
+          targetStories: 12,
+          targetBalconies: 0,
+          timeLimit: 0,
+          styleId: 'provence',
+          holdBrace: true,
+          star2Hint: '5+ Perfects',
+          star3Hint: '7+ Perfects',
+          evalStars: (st) => st.perfects >= 7 ? 3 : (st.perfects >= 5 ? 2 : 1),
+          chips: ['218×122', '12 Stories', 'Asymmetric']
+        },
+        {
+          id: 'gardens',
+          num: 'IV',
+          name: 'Hanging Gardens',
+          desc: 'Pale arches every 3rd story — grow 4 sky balconies.',
+          baseW: 178,
+          baseD: 178,
+          baseSpeed: 162,
+          maxSpeed: 266,
+          tau: 30,
+          perfectRatio: 0.052,
+          perfectMs: 0.032,
+          arches: true,
+          archPeriod: 3,
+          archOffset: 2,
+          keystones: true,
+          keystonePeriod: 9,
+          targetStories: 12,
+          targetBalconies: 4,
+          timeLimit: 0,
+          styleId: 'kyoto',
+          holdBrace: true,
+          star2Hint: '5+ Balconies',
+          star3Hint: '6+ Balconies',
+          evalStars: (st) => st.balconies >= 6 ? 3 : (st.balconies >= 5 ? 2 : 1),
+          chips: ['178×178', '12F · 4 Balconies', 'Arches']
+        },
+        {
+          id: 'sirocco',
+          num: 'V',
+          name: 'Sirocco Sprint',
+          desc: 'Warm sea gusts pulse slab speed — finish under 18s.',
+          baseW: 174,
+          baseD: 174,
+          baseSpeed: 214,
+          maxSpeed: 342,
+          tau: 16,
+          speedWaveAmp: 0.16,
+          perfectRatio: 0.058,
+          perfectMs: 0.036,
+          arches: false,
+          keystones: true,
+          keystonePeriod: 6,
+          flowMomentum: true,
+          targetStories: 12,
+          targetBalconies: 0,
+          timeLimit: 18.0,
+          styleId: 'citrus',
+          holdBrace: false,
+          star2Hint: 'Under 14.5s',
+          star3Hint: 'Under 12.0s',
+          evalStars: (st) => st.sprintElapsed <= 12.0 ? 3 : (st.sprintElapsed <= 14.5 ? 2 : 1),
+          chips: ['174×174', '12F ≤ 18s', 'Sirocco Wind']
+        },
+        {
+          id: 'twilight_mist',
+          num: 'VI',
+          name: 'Twilight Mist',
+          desc: 'Clouds veil the center ledge — feel & hear the pulse.',
+          baseW: 166,
+          baseD: 166,
+          baseSpeed: 158,
+          maxSpeed: 254,
+          tau: 30,
+          perfectRatio: 0.058,
+          perfectMs: 0.036,
+          arches: true,
+          archPeriod: 4,
+          archOffset: 3,
+          keystones: true,
+          keystonePeriod: 8,
+          mistCue: true,
+          skyMood: 'dark',
+          targetStories: 12,
+          targetBalconies: 0,
+          timeLimit: 0,
+          styleId: 'santorini',
+          holdBrace: true,
+          star2Hint: '5+ Perfects',
+          star3Hint: '7+ Perfects',
+          evalStars: (st) => st.perfects >= 7 ? 3 : (st.perfects >= 5 ? 2 : 1),
+          chips: ['166×166', '12 Stories', 'Mist Pulse']
+        },
+        {
+          id: 'citadel',
+          num: 'VII',
+          name: 'Keystone Citadel',
+          desc: 'Razor tolerance — gilded keystones every 5 stories.',
+          baseW: 152,
+          baseD: 152,
+          baseSpeed: 174,
+          maxSpeed: 302,
+          tau: 24,
+          perfectRatio: 0.044,
+          perfectMs: 0.028,
+          arches: false,
+          keystones: true,
+          keystonePeriod: 5,
+          targetStories: 15,
+          targetBalconies: 0,
+          timeLimit: 0,
+          styleId: 'marrakech',
+          holdBrace: true,
+          star2Hint: '7+ Perfects',
+          star3Hint: '10+ Perfects',
+          evalStars: (st) => st.perfects >= 10 ? 3 : (st.perfects >= 7 ? 2 : 1),
+          chips: ['152×152', '15 Stories', 'Tight Window']
+        },
+        {
+          id: 'pantheon',
+          num: 'VIII',
+          name: 'Grand Pantheon',
+          desc: 'Narrow travertine mastery climb to The Belltower.',
+          baseW: 138,
+          baseD: 138,
+          baseSpeed: 184,
+          maxSpeed: 334,
+          tau: 22,
+          perfectRatio: 0.048,
+          perfectMs: 0.030,
+          arches: true,
+          archPeriod: 5,
+          archOffset: 3,
+          keystones: true,
+          keystonePeriod: 10,
+          targetStories: 20,
+          targetBalconies: 2,
+          timeLimit: 0,
+          styleId: 'amalfi',
+          holdBrace: true,
+          star2Hint: '9+ Perfects',
+          star3Hint: '12+ Perfects',
+          evalStars: (st) => st.perfects >= 12 ? 3 : (st.perfects >= 9 ? 2 : 1),
+          chips: ['138×138', '20F · 2 Balconies', 'Mastery']
+        }
+      ];
+
+      const TIME_ATTACK_MEDALS = [
+        { max: 12.5, name: 'Cypress Crown', short: 'Crown', rank: 4 },
+        { max: 15.0, name: 'Gold Laurel',   short: 'Gold',  rank: 3 },
+        { max: 19.0, name: 'Silver Laurel', short: 'Silver', rank: 2 },
+        { max: 25.0, name: 'Bronze Laurel', short: 'Bronze', rank: 1 },
+        { max: Infinity, name: 'Terracotta', short: '', rank: 0 }
+      ];
+
+      function getTimeAttackMedal(sec) {
+        for (const m of TIME_ATTACK_MEDALS) {
+          if (sec <= m.max) return m;
+        }
+        return TIME_ATTACK_MEDALS[TIME_ATTACK_MEDALS.length - 1];
+      }
+
+      let activeLevelIdx = 0;
+
+      function getActiveRunConfig() {
+        const base = MODES[modeKey] || MODES.monument;
+        if (modeKey === 'level') {
+          const bp = BLUEPRINT_LEVELS[activeLevelIdx] || BLUEPRINT_LEVELS[0];
+          return {
+            ...base,
+            ...bp,
+            label: `${bp.num}. ${bp.name}`,
+            cta: `Build ${bp.num}`,
+            subtitle: bp.desc,
+            isLevel: true,
+            minFloor: bp.minFloor || 7,
+            expandStreak: bp.expandStreak || 5,
+            expandGain: bp.expandGain || 12
+          };
+        }
+        return {
+          baseW: BASE_SIZE,
+          baseD: BASE_SIZE,
+          speedWaveAmp: 0,
+          mistCue: false,
+          flowMomentum: false,
+          holdBrace: modeKey !== 'rush' && modeKey !== 'timeattack',
+          targetStories: 0,
+          targetBalconies: 0,
+          timeLimit: 0,
+          isLevel: false,
+          ...base
+        };
+      }
+
+      function runBaseW() {
+        return (state && state.runCfg && state.runCfg.baseW) ? state.runCfg.baseW : BASE_SIZE;
+      }
+      function runBaseD() {
+        return (state && state.runCfg && state.runCfg.baseD) ? state.runCfg.baseD : BASE_SIZE;
+      }
 
       const TIERS = [
         { min: 0,  name: 'Courtyard' },
@@ -4140,6 +4812,76 @@
           this._noiseBurst(ctx, now, { bpFreq: solar ? 1850 : 1450, q: 2.6, dur: 0.014, peak: accent ? 0.018 : 0.010, direct: true });
         }
 
+        // Emotion-in-the-Controls acoustic cues (David Norman / FDG '25):
+        // 1) Whisper-subtle center-crossing heartbeat (brighter on Twilight Mist so sound guides sight)
+        playCenterPulse(isMist = false, level = 1) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const freq = isMist ? 587.33 : 440 + Math.min(180, level * 6);
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.04, now + 0.045);
+          const peak = isMist ? 0.068 : 0.022;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(peak, now + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + (isMist ? 0.095 : 0.048));
+          osc.connect(g).connect(this.dry);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        }
+
+        // 2) Tactile weight resonance scaled by slab area (heavy wide cloister thud vs crystalline slender spire)
+        playWeightedThud(weightRatio = 1.0) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const w = clamp(weightRatio, 0.25, 1.5);
+          const startF = lerp(185, 92, clamp((w - 0.25) / 1.15, 0, 1));
+          const endF = startF * 0.56;
+          const peak = lerp(0.032, 0.105, clamp((w - 0.25) / 1.15, 0, 1));
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(startF, now);
+          osc.frequency.exponentialRampToValueAtTime(endF, now + 0.085);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(peak, now + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.105);
+          osc.connect(g).connect(this.dry);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+
+        // 3) Soft breath-focus inhale cue when engaging Hold-to-Focus brace
+        playFocusInhale() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          this.playTone(293.66, { dur: 0.22, gainPeak: 0.038, wetBoost: 1.2, woody: false, lpfCutoff: 1100 });
+          this.playTone(440.00, { dur: 0.24, gainPeak: 0.028, delayOffset: 0.03, wetBoost: 1.3, woody: false, lpfCutoff: 1200 });
+        }
+
+        // 4) Time Attack speedrun split chime (bright emerald fifth ahead vs soft ochre tick behind)
+        playSplitTick(ahead = true) {
+          if (ahead) {
+            this.playTone(587.33, { dur: 0.22, gainPeak: 0.072, wetBoost: 0.9, woody: false });
+            this.playTone(880.00, { dur: 0.28, gainPeak: 0.078, delayOffset: 0.05, wetBoost: 1.1, woody: false });
+          } else {
+            this.playTone(392.00, { dur: 0.18, gainPeak: 0.055, wetBoost: 0.6, woody: true });
+          }
+        }
+
+        // 5) Exhale resolution victory chord for Blueprint Clear & Time Attack Finish
+        playBlueprintVictory(stars = 3) {
+          const notes = stars >= 3 ? [392.00, 493.88, 587.33, 783.99, 987.77] : [392.00, 493.88, 587.33, 783.99];
+          notes.forEach((f, i) => {
+            this.playTone(f, { dur: 0.56, gainPeak: 0.092, delayOffset: i * 0.055, wetBoost: 1.45, woody: i === 0, lpfCutoff: 2400 });
+          });
+        }
+
         playGameOver(isNewBest) {
           if (isNewBest) {
             // Radiant Fmaj7 -> Cmaj9 celebration
@@ -4495,6 +5237,72 @@
       const goRunRow = document.getElementById('go-run-row');
       const goEmojiStrip = document.getElementById('go-emoji-strip');
       const btnPlayAgain = document.getElementById('btn-play-again');
+      const btnNextLevel = document.getElementById('btn-next-level');
+      const hudSprintTicket = document.getElementById('hud-sprint-ticket');
+      const hudSprintGoal = document.getElementById('hud-sprint-goal');
+      const hudSprintClock = document.getElementById('hud-sprint-clock');
+      const hudSplitPill = document.getElementById('hud-split-pill');
+      const btnFocusBrace = document.getElementById('btn-focus-brace');
+      const focusRingFill = document.getElementById('focus-ring-fill');
+      const btnOpenLevels = document.getElementById('btn-open-levels');
+      const btnLevelsLabel = document.getElementById('btn-levels-label');
+      const overlayLevels = document.getElementById('overlay-levels');
+      const btnLevelsX = document.getElementById('btn-levels-x');
+      const btnLevelsClose = document.getElementById('btn-levels-close');
+      const blueprintGrid = document.getElementById('blueprint-grid');
+      const bpProgressCount = document.getElementById('bp-progress-count');
+      const badgeSprint = document.getElementById('badge-sprint');
+
+      const BP_STORAGE_KEY = 'terrace_blueprints_v1';
+      function loadBlueprintProgress() {
+        try {
+          const raw = storage.get(BP_STORAGE_KEY, '');
+          const parsed = raw ? JSON.parse(raw) : {};
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+      let blueprintProgress = loadBlueprintProgress();
+      function saveBlueprintProgress() {
+        try { storage.set(BP_STORAGE_KEY, JSON.stringify(blueprintProgress)); } catch {}
+      }
+      function getBlueprintStatsSummary() {
+        let cleared = 0;
+        let stars = 0;
+        for (const bp of BLUEPRINT_LEVELS) {
+          const rec = blueprintProgress[bp.id];
+          if (rec && rec.stars > 0) {
+            cleared += 1;
+            stars += rec.stars;
+          }
+        }
+        return { cleared, stars, total: BLUEPRINT_LEVELS.length };
+      }
+      function getBestTimeAttack() {
+        const v = parseFloat(storage.get('terrace_best_time_timeattack', '0'));
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      }
+      function setBestTimeAttack(sec) {
+        if (Number.isFinite(sec) && sec > 0) {
+          storage.set('terrace_best_time_timeattack', sec.toFixed(3));
+        }
+      }
+      function getTimeAttackSplits() {
+        try {
+          const raw = storage.get('terrace_splits_timeattack', '');
+          const arr = raw ? JSON.parse(raw) : null;
+          return Array.isArray(arr) ? arr : null;
+        } catch {
+          return null;
+        }
+      }
+      function setTimeAttackSplits(arr) {
+        try { storage.set('terrace_splits_timeattack', JSON.stringify(arr)); } catch {}
+      }
+      function formatClockSec(sec) {
+        return `${Math.max(0, sec).toFixed(2)}s`;
+      }
       const goTryRushRow = document.getElementById('go-try-rush-row');
       const btnTryRush = document.getElementById('btn-try-rush');
       const btnCopyResult = document.getElementById('btn-copy-result');
@@ -4507,7 +5315,7 @@
       // Game State
       // ============================================================
       let modeKey = storage.get('terrace_flow_mode', 'monument');
-      if (!hasMode(modeKey)) modeKey = 'monument';
+      if (!hasMode(modeKey) || modeKey === 'level') modeKey = 'monument';
       const rawZenPref = storage.get('terrace_monument_zen', '');
       const rawPurePref = storage.get('terrace_monument_pure', '');
       let monumentZen = rawZenPref === '' ? (modeKey === 'zen') : (rawZenPref === '1');
@@ -4525,6 +5333,7 @@
 
       const state = {
         phase: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+        runCfg: null,
         rng: Math.random,
         paletteOffset: getDailyPaletteOffset(false),
         dailyCadence: getDailyCadenceConfig(),
@@ -4546,6 +5355,24 @@
         tapRings: [],
         clouds: [],
         stars: [],
+        // Modular Sprint / Blueprint / Emotion-in-the-Controls runtime state
+        sprintElapsed: 0,
+        sprintAwaitFirstDrop: false,
+        sprintSplits: [],
+        sprintCompleted: false,
+        sprintSplitFlashText: '',
+        sprintSplitFlashClass: '',
+        sprintSplitFlashUntil: 0,
+        levelWon: false,
+        levelStars: 0,
+        levelFailReason: '',
+        focusCharge: 1.0,
+        focusBracing: false,
+        tension: 0,
+        centerRipple: 0,
+        lastCrossSide: 0,
+        savedThemeBeforeLevel: null,
+        savedStyleBeforeLevel: null,
         motes: [],
         score: 0,
         displayScore: 0,
@@ -4668,7 +5495,19 @@
 
       function getActiveRibbonGoal() {
         if (modeKey === 'zen') return null;
-        const isRush = MODES[modeKey].rushSeconds > 0;
+        const cfg = getActiveRunConfig();
+        if (cfg.targetStories > 0) {
+          const goalLabel = cfg.isLevel
+            ? `GOAL — ${cfg.targetStories}F${cfg.targetBalconies > 0 ? ` · ${cfg.targetBalconies} BALC` : ''}`
+            : `FINISH — ${cfg.targetStories}F`;
+          return {
+            kind: 'best',
+            storyLevel: cfg.targetStories,
+            label: goalLabel,
+            scoreTarget: 0
+          };
+        }
+        const isRush = cfg.rushSeconds > 0;
         // Priority 1: Active Rival ?beat= in matching mode
         if (state.beatTarget > 0 && state.beatMode === modeKey && !state.passedBeat) {
           const estStory = state.beatStories > 0
@@ -4728,7 +5567,7 @@
       }
 
       function getSlabKind(level) {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         if (cfg.rushSeconds > 0) {
           // Collision-free Rush 25 cadence: Keystone 10/20/30, Fiesta 6/15/24, Freeze 8/17/26
           if (cfg.keystones && level > 0 && level % 10 === 0) return 'keystone';
@@ -4742,7 +5581,14 @@
           if (cfg.arches && level >= dc.archOffset && (level - dc.archOffset) % dc.archPeriod === 0) return 'arch';
           return 'stone';
         }
-        if (cfg.keystones && level > 0 && level % 10 === 0) return 'keystone';
+        const kp = cfg.keystonePeriod || 10;
+        if (cfg.keystones && level > 0 && level % kp === 0) return 'keystone';
+        if (cfg.isLevel) {
+          const ap = cfg.archPeriod || 5;
+          const ao = cfg.archOffset || 3;
+          if (cfg.arches && level >= ao && (level - ao) % ap === 0) return 'arch';
+          return 'stone';
+        }
         // First Arch on Floor 3 (3, 8, 13, 18...) + post-12 Double-Loggia cadence (14, 24, 34...)
         if (cfg.arches && (level === 3 || (level >= 8 && level % 5 === 3) || (level >= 14 && level % 10 === 4))) return 'arch';
         return 'stone';
@@ -4884,21 +5730,24 @@
       }
 
       function computeBaseZoom() {
-        const idealSpan = BASE_SIZE * 2.75;
+        const refSize = Math.max(runBaseW(), runBaseD(), 150);
+        const idealSpan = refSize * 2.75;
         const fitW = (viewW * 0.90) / (idealSpan * COS30);
         const fitH = (viewH * 0.60) / (SLAB_HEIGHT * 14);
-        return clamp(Math.min(fitW, fitH), 0.52, 1.14);
+        return clamp(Math.min(fitW, fitH), 0.48, 1.14);
       }
 
       function createMenuTower() {
         state.tower = [];
-        const showArch = MODES[modeKey].arches;
+        const bw = runBaseW();
+        const bd = runBaseD();
+        const showArch = getActiveRunConfig().arches;
         const demo = [
-          { x: 0, z: 0, w: BASE_SIZE, d: BASE_SIZE, kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
-          { x: 0, z: 0, w: BASE_SIZE, d: BASE_SIZE, kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
-          { x: showArch ? 36 : 0, z: 0, w: BASE_SIZE - 6, d: BASE_SIZE - 6, kind: showArch ? 'arch' : 'stone', balcony: showArch, balconySide: showArch ? '+x' : null, overhangAmt: showArch ? 36 : 0, garden: showArch },
-          { x: showArch ? 22 : 0, z: showArch ? -12 : 0, w: BASE_SIZE - 34, d: BASE_SIZE - 34, kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
-          { x: showArch ? 22 : 0, z: showArch ? -12 : 0, w: BASE_SIZE - 34, d: BASE_SIZE - 34, kind: 'keystone', balcony: false, balconySide: null, overhangAmt: 0, garden: false }
+          { x: 0, z: 0, w: bw, d: bd, kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
+          { x: 0, z: 0, w: bw, d: bd, kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
+          { x: showArch ? Math.round(bw * 0.2) : 0, z: 0, w: bw - 6, d: bd - 6, kind: showArch ? 'arch' : 'stone', balcony: showArch, balconySide: showArch ? '+x' : null, overhangAmt: showArch ? Math.round(bw * 0.2) : 0, garden: showArch },
+          { x: showArch ? Math.round(bw * 0.12) : 0, z: showArch ? -12 : 0, w: Math.max(60, bw - 34), d: Math.max(60, bd - 34), kind: 'stone', balcony: false, balconySide: null, overhangAmt: 0, garden: false },
+          { x: showArch ? Math.round(bw * 0.12) : 0, z: showArch ? -12 : 0, w: Math.max(60, bw - 34), d: Math.max(60, bd - 34), kind: 'keystone', balcony: false, balconySide: null, overhangAmt: 0, garden: false }
         ];
         demo.forEach((d, i) => {
           state.tower.push({
@@ -4937,23 +5786,27 @@
         const top = state.tower[state.tower.length - 1];
         const level = state.tower.length;
         const axis = level % 2 === 1 ? 'x' : 'z';
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const kind = getSlabKind(level);
         const isRush = cfg.rushSeconds > 0;
-        const isFirstEverArch = kind === 'arch' && !storage.get('terrace_seen_arch') && level <= 4;
+        const isSprint = modeKey === 'timeattack';
+        const isFirstEverArch = kind === 'arch' && !storage.get('terrace_seen_arch') && level <= 4 && !cfg.isLevel;
         // Always consume rng() first so Daily Tower seed stays 100% deterministic across new & returning players!
         const rngDirRoll = state.rng();
-        const dir = (isFirstEverArch || (isRush && level === 1)) ? 1 : (rngDirRoll < 0.5 ? 1 : -1);
+        const dir = (isFirstEverArch || ((isRush || isSprint) && level === 1)) ? 1 : (rngDirRoll < 0.5 ? 1 : -1);
         const otSec = cfg.overtimeSeconds || 0;
         const isOvertime = isRush && (state.overtimeTriggered || state.timeLeft <= otSec || state.buzzerActive);
 
         let speed = cfg.baseSpeed + (cfg.maxSpeed - cfg.baseSpeed) * (1 - Math.exp(-(level - 1) / cfg.tau));
         if (cfg.daily) {
           speed *= 0.94 + state.rng() * 0.12;
-        } else if (!isRush && level > 20 && modeKey !== 'zen') {
+        } else if (!isRush && !isSprint && level > 20 && modeKey !== 'zen') {
           speed *= (axis === 'x' ? 1.04 : 0.97);
         }
-        if (cfg.hotDrop && state.hotChain > 0) {
+        // Speedrun Flow Momentum (Time Attack & Sirocco Sprint): first-pass Perfect chains accelerate smoothly up to +28%
+        if (cfg.flowMomentum && state.hotChain > 0) {
+          speed *= 1 + Math.min(4, state.hotChain) * 0.07;
+        } else if (cfg.hotDrop && state.hotChain > 0) {
           speed *= 1 + (isRush ? Math.min(6, state.hotChain) * 0.045 : state.hotChain * 0.04);
         }
         // Fix Frenzy speed-dip: hold energetic groove speed when Frenzy or Solar Fever is active!
@@ -4963,12 +5816,14 @@
         if (isOvertime) {
           speed *= 1.18;
         }
-        if (kind === 'keystone') speed *= isRush ? 0.94 : 0.90;
+        if (kind === 'keystone') speed *= (isRush || isSprint) ? 0.94 : 0.90;
         if (kind === 'arch') speed *= isFirstEverArch ? 0.82 : 0.88;
         if (isRush) {
           if (level === 1) speed *= 0.86;
           speed = Math.min(565, speed) * RUSH_CADENCE[(level - 1) % RUSH_CADENCE.length];
           speed = Math.min(595, speed);
+        } else if (isSprint) {
+          speed = Math.min(540, speed);
         }
 
         const axisSize = axis === 'x' ? top.w : top.d;
@@ -4977,8 +5832,10 @@
           const beatSec = RUSH_SPAN_BEAT[(level - 1) % RUSH_SPAN_BEAT.length] * (isOvertime ? 0.87 : 1.0);
           const minSpan = Math.max(axisSize * 0.42 + 44, speed * (isOvertime ? 0.26 : 0.30));
           span = clamp(Math.max(minSpan, speed * beatSec), 98, 174);
+        } else if (isSprint || cfg.timeLimit > 0) {
+          span = clamp(axisSize * 0.48 + 70, 96, 172);
         } else {
-          span = clamp(axisSize * 0.54 + 90, 102, 188);
+          span = clamp(axisSize * 0.54 + 90, 102, 198);
         }
 
         // Flow-Snap Rematch: trim rails by 15% on Floors 2-4 right after a Game Over (<5s) (level 1 stays full-span!)
@@ -4986,9 +5843,10 @@
         if (quickRematch && level >= 2 && level <= 4) {
           span *= 0.85;
         }
-        const startSpan = level === 1 ? (isRush ? span * 0.84 : span * 0.58) : span;
+        const startSpan = level === 1 ? ((isRush || isSprint) ? span * 0.82 : span * 0.58) : span;
         const centerRef = axis === 'x' ? top.x : top.z;
 
+        state.lastCrossSide = -dir;
         state.active = {
           x: axis === 'x' ? centerRef - dir * startSpan : top.x,
           z: axis === 'z' ? centerRef - dir * startSpan : top.z,
@@ -5025,7 +5883,9 @@
 
       function updateWhisper(override = null) {
         let text = '';
+        const cfg = getActiveRunConfig();
         const isZen = modeKey === 'zen';
+        const isSprint = modeKey === 'timeattack';
         const doubleLoggiaActive = Boolean(
           !isZen &&
           state.active &&
@@ -5036,7 +5896,7 @@
         );
         const archPriorityActive = Boolean(
           !isZen &&
-          !MODES[modeKey].rushSeconds &&
+          !cfg.rushSeconds &&
           state.active &&
           state.active.kind === 'arch' &&
           (state.active.isFirstEverArch || state.active.bounces === 0)
@@ -5044,28 +5904,38 @@
         if (override !== null) {
           text = override;
         } else if (state.rushResumeHold) {
-          text = MODES[modeKey].rushSeconds > 0 ? 'Tap to resume Rush!' : 'Tap to resume!';
+          text = cfg.rushSeconds > 0 ? 'Tap to resume Rush!' : 'Tap to resume!';
         } else if (state.buzzerActive) {
           text = 'Final Bell — Last Drop!';
         } else if (doubleLoggiaActive) {
-          // Never bury Double-Loggia behind transient Hot Chain / New Best flashes during its first-pass window
           text = 'Double-Loggia: Hot Drop opposite flank!';
         } else if (archPriorityActive) {
-          // Never bury First-Ever Arch or first-pass Arch guidance behind transient New Best / Hot Drop flashes
           text = 'Arch: tap off-center for balcony';
         } else if (state.whisperFlashText && performance.now() < state.whisperFlashUntil) {
           text = state.whisperFlashText;
         } else if (state.active) {
-          const cfg = MODES[modeKey];
           const isRush = cfg.rushSeconds > 0;
           const otSec = cfg.overtimeSeconds || 0;
           const isOvertimeNow = isRush && (state.overtimeTriggered || (state.timeLeft > 0 && state.timeLeft <= otSec) || state.buzzerActive);
           const freezeCapped = state.freezesTriggered >= 3;
           const nextFreezeLabel = state.freezesTriggered === 0 ? '2.4s' : (state.freezesTriggered === 1 ? '1.6s' : '1.0s');
-          if (state.stories === 0 && isRush && !storage.get('terrace_seen_rush')) {
+          if (state.stories === 0 && isSprint) {
+            text = '20 Stories — First drop starts clock (Keystone −0.15s)';
+          } else if (state.stories === 0 && cfg.isLevel) {
+            text = cfg.mistCue
+              ? 'Mist veils center — listen for the harmonic pulse'
+              : (cfg.speedWaveAmp > 0 ? 'Sirocco gusts pulse speed — finish under 18s' : cfg.desc);
+          } else if (state.stories === 0 && isRush && !storage.get('terrace_seen_rush')) {
             text = '3 First-Pass Perfects = ×3 Frenzy!';
           } else if (state.stories === 0 && !isRush && state.runStartBest === 0 && !storage.get('terrace_seen_tap')) {
             text = 'Tap anywhere to drop';
+          } else if (isSprint && state.active.kind === 'keystone') {
+            text = 'Gilded Keystone: center for −0.15s & widen!';
+          } else if (isSprint && state.hotChain >= 2) {
+            text = `Flow Momentum +${Math.min(28, state.hotChain * 7)}%`;
+          } else if (cfg.isLevel && cfg.targetBalconies > 0 && state.balconies < cfg.targetBalconies) {
+            const remB = cfg.targetBalconies - state.balconies;
+            text = `${remB} more ${remB === 1 ? 'balcony' : 'balconies'} needed (${state.stories}/${cfg.targetStories}F)`;
           } else if (isRush && state.solarFever) {
             text = isOvertimeNow
               ? 'Solar Fever ×8 Final 8s!'
@@ -5115,8 +5985,65 @@
         return (dailyMeta.lastDate === today || dailyMeta.lastDate === yesterday || siestaGraceValid) ? dailyMeta.streak : 0;
       }
 
+      function updateSprintUI() {
+        if (!hudSprintTicket) return;
+        const cfg = getActiveRunConfig();
+        const show = state.phase === 'playing' && (modeKey === 'timeattack' || cfg.isLevel);
+        hudSprintTicket.classList.toggle('hidden', !show);
+        if (!show) {
+          if (hudSplitPill) hudSplitPill.classList.add('hidden');
+          return;
+        }
+        if (modeKey === 'timeattack') {
+          const clockStr = formatClockSec(state.sprintElapsed);
+          hudScore.textContent = clockStr;
+          hudScore.setAttribute('aria-label', `Sprint clock ${clockStr}`);
+          hudSprintGoal.textContent = `${state.stories} / ${cfg.targetStories}F`;
+          const pb = getBestTimeAttack();
+          hudSprintClock.textContent = pb > 0 ? `PB ${pb.toFixed(2)}s` : '20F Sprint';
+          hudSprintClock.classList.remove('urgent');
+        } else {
+          hudScore.textContent = `${state.stories}/${cfg.targetStories}`;
+          hudScore.setAttribute('aria-label', `${state.stories} of ${cfg.targetStories} stories`);
+          const balcTag = cfg.targetBalconies > 0 ? ` · ${state.balconies}/${cfg.targetBalconies}🌿` : '';
+          hudSprintGoal.textContent = `${cfg.num} · ${cfg.name}${balcTag}`;
+          if (cfg.timeLimit > 0) {
+            const rem = Math.max(0, cfg.timeLimit - state.sprintElapsed);
+            hudSprintClock.textContent = `${rem.toFixed(1)}s`;
+            hudSprintClock.classList.toggle('urgent', rem <= 5.0);
+          } else {
+            hudSprintClock.textContent = `${cfg.baseW}×${cfg.baseD}`;
+            hudSprintClock.classList.remove('urgent');
+          }
+        }
+        if (hudSplitPill) {
+          const showSplit = Boolean(state.sprintSplitFlashText && performance.now() < state.sprintSplitFlashUntil);
+          hudSplitPill.classList.toggle('hidden', !showSplit);
+          if (showSplit) {
+            hudSplitPill.textContent = state.sprintSplitFlashText;
+            hudSplitPill.classList.toggle('ahead', state.sprintSplitFlashClass === 'ahead');
+            hudSplitPill.classList.toggle('behind', state.sprintSplitFlashClass === 'behind');
+          }
+        }
+      }
+
+      function updateFocusBraceUI() {
+        if (!btnFocusBrace) return;
+        const cfg = getActiveRunConfig();
+        const show = state.phase === 'playing' && Boolean(cfg.holdBrace);
+        btnFocusBrace.classList.toggle('hidden', !show);
+        if (!show) return;
+        const pct = clamp(state.focusCharge, 0, 1);
+        btnFocusBrace.classList.toggle('bracing', Boolean(state.focusBracing));
+        btnFocusBrace.classList.toggle('empty', pct <= 0.04);
+        if (focusRingFill) {
+          const circ = 138.23;
+          focusRingFill.style.strokeDashoffset = (circ * (1 - pct)).toFixed(2);
+        }
+      }
+
       function updateTimerUI() {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const show = cfg.rushSeconds > 0 && state.phase === 'playing';
         hudRushTicket.classList.toggle('hidden', !show);
         if (show) {
@@ -5140,10 +6067,12 @@
         } else {
           hudTimer.classList.remove('buzzer', 'overtime', 'whiff', 'frozen', 'tick');
         }
+        updateSprintUI();
+        updateFocusBraceUI();
       }
 
       function updateFrenzyPips() {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const show = cfg.rushSeconds > 0 && state.phase === 'playing';
         hudRushTicket.classList.toggle('hidden', !show);
         if (!show) return;
@@ -5171,6 +6100,10 @@
       }
 
       function flushPendingBest() {
+        if (modeKey === 'timeattack' || modeKey === 'level') {
+          state.bestDirty = false;
+          return;
+        }
         if (state.bestDirty && modeKey !== 'daily' && state.score > getBest()) {
           setBest(state.score);
         }
@@ -5188,6 +6121,7 @@
       function buildVerticalTowerSilhouette() {
         const slabs = state.tower.slice(1);
         if (!slabs.length) return '🟫';
+        const refSize = Math.max(runBaseW(), runBaseD(), 1);
         const rowCount = Math.min(5, slabs.length);
         const rows = [];
         for (let r = rowCount - 1; r >= 0; r--) {
@@ -5198,7 +6132,7 @@
           let hasBalcony = false;
           let repKind = 'stone';
           for (const sl of slice) {
-            avgRatio += ((sl.w + sl.d) * 0.5) / BASE_SIZE;
+            avgRatio += ((sl.w + sl.d) * 0.5) / refSize;
             if (sl.balcony) hasBalcony = true;
             if (sl.kind === 'keystone') repKind = 'keystone';
             else if (sl.kind === 'fiesta' && repKind === 'stone') repKind = 'fiesta';
@@ -5216,28 +6150,41 @@
       }
 
       function buildResultCardText() {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const isRush = cfg.rushSeconds > 0;
+        const isSprint = modeKey === 'timeattack';
         const activeDate = cfg.daily ? (state.dailyDateKey || getActiveDailyDateKey()) : getDateKey();
         const tryNum = cfg.daily ? (dailyMeta.attempts[activeDate] || 1) : 0;
         const rushMedal = isRush ? getRushMedal(state.score).cur : null;
-        const laurelLabel = !isRush && state.runLaurelRank > 0 ? LAUREL_NAMES[state.runLaurelRank] : '';
+        const sprintMedal = (isSprint && state.sprintCompleted) ? getTimeAttackMedal(state.sprintElapsed) : null;
+        const laurelLabel = !isRush && !isSprint && !cfg.isLevel && state.runLaurelRank > 0 ? LAUREL_NAMES[state.runLaurelRank] : '';
 
         let header = cfg.daily
           ? `TERRACE — Daily #${getDailyPuzzleNumber(activeDate)}${tryNum > 1 ? ` (Try #${tryNum})` : ''}`
-          : `TERRACE — ${cfg.label}`;
+          : (cfg.isLevel ? `TERRACE — Blueprint ${cfg.label}` : `TERRACE — ${cfg.label}`);
         if (laurelLabel) header += ` (${laurelLabel})`;
+        if (cfg.isLevel && state.levelWon) header += ` (${'★'.repeat(state.levelStars)}${'☆'.repeat(3 - state.levelStars)})`;
 
-        const rivalBeaten = modeKey !== 'zen' && state.beatTarget > 0 && state.beatMode === modeKey && state.score > state.beatTarget;
+        const rivalBeaten = modeKey !== 'zen' && !isSprint && !cfg.isLevel && state.beatTarget > 0 && state.beatMode === modeKey && state.score > state.beatTarget;
         const rivalLabel = state.beatBy ? `${state.beatBy}'s ${state.beatTarget}` : String(state.beatTarget);
         const challengeLine = rivalBeaten ? `Beat ${rivalLabel} with ${state.score} ${state.score === 1 ? 'pt' : 'pts'}!\n` : '';
-        const titleLabel = isRush ? (rushMedal ? rushMedal.name : 'Rush 25') : `The ${getTierName(state.stories)}`;
+        const titleLabel = isSprint
+          ? (state.sprintCompleted ? `${sprintMedal ? sprintMedal.name : '20F Clear'} — ${formatClockSec(state.sprintElapsed)}` : `Sprint — ${state.stories}/${cfg.targetStories}F`)
+          : (cfg.isLevel
+            ? (state.levelWon ? `Cleared (${cfg.baseW}×${cfg.baseD})` : `${state.stories}/${cfg.targetStories}F`)
+            : (isRush ? (rushMedal ? rushMedal.name : 'Rush 25') : `The ${getTierName(state.stories)}`));
 
-        const statsParts = [
-          `${titleLabel} — ${state.score} ${state.score === 1 ? 'pt' : 'pts'}`,
-          plural(state.stories, 'story', 'stories'),
-          `${state.perfects} perfect`
-        ];
+        const statsParts = (isSprint || cfg.isLevel)
+          ? [
+              titleLabel,
+              plural(state.stories, 'story', 'stories'),
+              `${state.perfects} perfect`
+            ]
+          : [
+              `${titleLabel} — ${state.score} ${state.score === 1 ? 'pt' : 'pts'}`,
+              plural(state.stories, 'story', 'stories'),
+              `${state.perfects} perfect`
+            ];
         if (state.hotDrops > 0) statsParts.push(plural(state.hotDrops, 'hot drop', 'hot drops'));
         if (cfg.arches && state.balconies > 0) statsParts.push(plural(state.balconies, 'balcony', 'balconies'));
         if (modeKey === 'pure' && state.maxStreak > 0) statsParts.push(`${state.maxStreak} max streak`);
@@ -5247,7 +6194,7 @@
         const silhouette = buildVerticalTowerSilhouette();
 
         let linkLine = '';
-        if (modeKey !== 'zen' && state.score > 0 && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        if (modeKey !== 'zen' && !isSprint && !cfg.isLevel && state.score > 0 && (location.protocol === 'https:' || location.protocol === 'http:')) {
           const base = `${location.origin}${location.pathname}`;
           const dateQ = cfg.daily ? `&d=${activeDate}` : '';
           const byQ = userPrefs.playerName ? `&by=${encodeURIComponent(userPrefs.playerName)}` : '';
@@ -5351,6 +6298,19 @@
         }
       }
 
+      function restoreLevelVisualOverrides() {
+        if (state.savedThemeBeforeLevel !== null) {
+          document.documentElement.classList.toggle('light', state.savedThemeBeforeLevel);
+          state.savedThemeBeforeLevel = null;
+          readTheme();
+          if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+        }
+        if (state.savedStyleBeforeLevel !== null) {
+          previewStyleId = state.savedStyleBeforeLevel;
+          state.savedStyleBeforeLevel = null;
+        }
+      }
+
       // ============================================================
       // Run Lifecycle
       // ============================================================
@@ -5358,7 +6318,29 @@
         flushPendingBest();
         clearTallyTimers();
         reconcileMonumentVariant();
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
+        state.runCfg = cfg;
+        // Apply per-Blueprint atmosphere/palette preview cleanly without overwriting user's saved prefs
+        if (cfg.isLevel) {
+          if (state.savedStyleBeforeLevel === null) state.savedStyleBeforeLevel = previewStyleId;
+          previewStyleId = cfg.styleId || null;
+          if (cfg.skyMood === 'dark' || cfg.skyMood === 'light') {
+            if (state.savedThemeBeforeLevel === null) {
+              state.savedThemeBeforeLevel = document.documentElement.classList.contains('light');
+            }
+            document.documentElement.classList.toggle('light', cfg.skyMood === 'light');
+            readTheme();
+            if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+          } else if (state.savedThemeBeforeLevel !== null) {
+            document.documentElement.classList.toggle('light', state.savedThemeBeforeLevel);
+            state.savedThemeBeforeLevel = null;
+            readTheme();
+            if (typeof updateThemeToggleUI === 'function') updateThemeToggleUI();
+          }
+        } else {
+          restoreLevelVisualOverrides();
+        }
+
         const dailyKey = cfg.daily ? getActiveDailyDateKey() : getDateKey();
         clearSavedRunForMode(modeKey, cfg.daily ? dailyKey : null);
         postcardGenSeq += 1;
@@ -5373,11 +6355,12 @@
         }
         sound.ensure();
         state.phase = 'playing';
+        if (overlayLevels) overlayLevels.classList.add('hidden');
         syncModalInert();
         state.dailyDateKey = dailyKey;
         state.dailyCadence = getDailyCadenceConfig(dailyKey);
         state.rng = cfg.daily ? mulberry32(hashString('TERRACE_DAILY_' + dailyKey)) : Math.random;
-        state.paletteOffset = getDailyPaletteOffset(cfg.daily, dailyKey);
+        state.paletteOffset = cfg.isLevel ? 0 : getDailyPaletteOffset(cfg.daily, dailyKey);
         state.score = 0;
         state.displayScore = 0;
         state.scoreRollFrom = 0;
@@ -5406,6 +6389,21 @@
         state.frenzyPulseStep = 0;
         state.rushResumeHold = false;
         state.rushAwaitFirstDrop = cfg.rushSeconds > 0;
+        state.sprintElapsed = 0;
+        state.sprintAwaitFirstDrop = (modeKey === 'timeattack' || (cfg.isLevel && cfg.timeLimit > 0));
+        state.sprintSplits = [];
+        state.sprintCompleted = false;
+        state.sprintSplitFlashText = '';
+        state.sprintSplitFlashClass = '';
+        state.sprintSplitFlashUntil = 0;
+        state.levelWon = false;
+        state.levelStars = 0;
+        state.levelFailReason = '';
+        state.focusCharge = 1.0;
+        state.focusBracing = false;
+        state.tension = 0;
+        state.centerRipple = 0;
+        state.lastCrossSide = 0;
         state.buzzerActive = false;
         state.buzzerLeft = 0;
         state.buzzerBounces = 0;
@@ -5448,15 +6446,17 @@
         state.whisperFlashText = '';
         state.whisperFlashUntil = 0;
         state.resumeRamp = 1;
-        const startGuard = cfg.rushSeconds > 0 ? 50 : START_GUARD_MS;
+        const startGuard = (cfg.rushSeconds > 0 || modeKey === 'timeattack') ? 50 : START_GUARD_MS;
         state.lastDropWallMs = performance.now() + (startGuard - DROP_DEBOUNCE_MS);
 
+        const bw = runBaseW();
+        const bd = runBaseD();
         state.tower = [
           {
             x: 0,
             z: 0,
-            w: BASE_SIZE,
-            d: BASE_SIZE,
+            w: bw,
+            d: bd,
             y: 0,
             level: 0,
             kind: 'stone',
@@ -5471,8 +6471,8 @@
             snapOffsetX: 0,
             snapOffsetZ: 0,
             widenAnim: 0,
-            prevW: BASE_SIZE,
-            prevD: BASE_SIZE,
+            prevW: bw,
+            prevD: bd,
             props: [],
             corniceAccent: null,
             colors: getSlabColors(0, 'stone', state.paletteOffset)
@@ -5507,7 +6507,7 @@
           sound.playStartPlink();
           haptic(8);
         }
-        sound.setAmbientActive(!cfg.rushSeconds, 0, modeKey === 'zen');
+        sound.setAmbientActive(!cfg.rushSeconds && modeKey !== 'timeattack', 0, modeKey === 'zen');
         updateScoreUI(false, 0);
         updateTimerUI();
         updateFrenzyPips();
@@ -5517,7 +6517,13 @@
       function showMenu() {
         flushPendingBest();
         clearTallyTimers();
+        if (modeKey === 'level') {
+          modeKey = storage.get('terrace_flow_mode', 'monument');
+          if (!hasMode(modeKey) || modeKey === 'level') modeKey = 'monument';
+        }
         reconcileMonumentVariant();
+        restoreLevelVisualOverrides();
+        state.runCfg = getActiveRunConfig();
         postcardGenSeq += 1;
         cachedPostcardBlob = null;
         if (state.pendingGameOverTimer) {
@@ -5534,6 +6540,9 @@
         state.fatalMissGhost = null;
         state.buzzerActive = false;
         state.solarFever = false;
+        state.focusBracing = false;
+        state.tension = 0;
+        state.centerRipple = 0;
         state.debris = [];
         state.rings = [];
         state.particles = [];
@@ -5573,6 +6582,7 @@
         shell.classList.remove('zen-quiet');
         overlayStart.classList.remove('hidden');
         overlayGuide.classList.add('hidden');
+        if (overlayLevels) overlayLevels.classList.add('hidden');
         overlayPause.classList.add('hidden');
         overlayGameOver.classList.add('hidden');
         syncModalInert();
@@ -5760,24 +6770,31 @@
         flushPendingBest();
         const didSave = saveActiveRunSnapshot();
         state.phase = 'paused';
+        state.focusBracing = false;
         state.timerWhiffUntil = 0;
         state.hitstopLeft = 0;
         shell.classList.remove('zen-quiet');
         liveScoreWrap.classList.remove('visible');
         btnPause.classList.add('hidden');
         sound.setAmbientActive(false);
-        const isRush = MODES[modeKey].rushSeconds > 0;
+        const cfg = getActiveRunConfig();
+        const isRush = cfg.rushSeconds > 0;
+        const isSprint = modeKey === 'timeattack';
         if (pauseEyebrow) {
-          pauseEyebrow.textContent = isRush
+          pauseEyebrow.textContent = (isRush || isSprint || cfg.timeLimit > 0)
             ? 'Timed run paused'
             : (didSave ? 'Paused, progress saved' : 'Paused');
         }
-        pauseSubtitle.textContent = MODES[modeKey].label;
+        pauseSubtitle.textContent = cfg.label;
         pauseScore.textContent = isRush
           ? `${plural(state.score, 'pt', 'pts')} / ${state.buzzerActive ? 'Final Bell' : `${Math.max(0, state.timeLeft).toFixed(1)}s`}`
-          : `${plural(state.score, 'pt', 'pts')}`;
+          : (isSprint
+            ? `${state.stories}/${cfg.targetStories}F · ${formatClockSec(state.sprintElapsed)}`
+            : (cfg.isLevel
+              ? `${state.stories}/${cfg.targetStories}F${cfg.timeLimit > 0 ? ` · ${Math.max(0, cfg.timeLimit - state.sprintElapsed).toFixed(1)}s` : ''}`
+              : `${plural(state.score, 'pt', 'pts')}`));
         const minStoriesToFinish = modeKey === 'zen' ? 1 : 4;
-        const canFinishMonument = !isRush && state.stories >= minStoriesToFinish;
+        const canFinishMonument = !isRush && !isSprint && !cfg.isLevel && state.stories >= minStoriesToFinish;
         btnPauseFinish.classList.toggle('hidden', !canFinishMonument);
         syncPauseQuickToggles();
         overlayPause.classList.remove('hidden');
@@ -5884,6 +6901,7 @@
         cachedPostcardBlob = null;
         liveScoreWrap.classList.remove('visible');
         state.phase = 'gameover';
+        state.focusBracing = false;
         if (!skipUI) {
           overlayPause.classList.add('hidden');
           syncModalInert();
@@ -5896,8 +6914,10 @@
         state.gameOverWallMs = performance.now();
         state.lastGameOverAt = state.gameOverWallMs;
         shell.classList.remove('zen-quiet');
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const isRush = cfg.rushSeconds > 0;
+        const isSprint = modeKey === 'timeattack';
+        const isLevel = Boolean(cfg.isLevel);
         const isZen = modeKey === 'zen';
         sound.duckPadForFreeze(false);
         if (!skipUI) {
@@ -5927,7 +6947,40 @@
 
         const activeDailyKey = modeKey === 'daily' ? (state.dailyDateKey || getActiveDailyDateKey()) : getDateKey();
         lastGraceStreakEligible = modeKey === 'daily' && isDailyStreakDate(activeDailyKey);
-        if (modeKey === 'daily') {
+        let prevSprintBest = 0;
+        let isNewSprintPB = false;
+        if (isSprint) {
+          prevSprintBest = getBestTimeAttack();
+          if (state.sprintCompleted && state.sprintElapsed > 0) {
+            isNewSprintPB = prevSprintBest === 0 || state.sprintElapsed < prevSprintBest;
+            if (isNewSprintPB) {
+              setBestTimeAttack(state.sprintElapsed);
+              if (state.sprintSplits.length) setTimeAttackSplits(state.sprintSplits);
+            }
+          }
+          state.isNewBest = isNewSprintPB;
+          state.bestDirty = false;
+        } else if (isLevel) {
+          if (state.levelWon) {
+            const topSlab = state.tower[state.tower.length - 1];
+            state.levelStars = typeof cfg.evalStars === 'function' ? cfg.evalStars(state, topSlab) : 1;
+            const prevRec = blueprintProgress[cfg.id] || { stars: 0, bestTime: 0 };
+            const betterStars = state.levelStars > prevRec.stars;
+            const betterTime = cfg.timeLimit > 0 && (prevRec.bestTime === 0 || state.sprintElapsed < prevRec.bestTime);
+            blueprintProgress[cfg.id] = {
+              stars: Math.max(prevRec.stars, state.levelStars),
+              bestTime: cfg.timeLimit > 0
+                ? (prevRec.bestTime === 0 ? state.sprintElapsed : Math.min(prevRec.bestTime, state.sprintElapsed))
+                : prevRec.bestTime
+            };
+            saveBlueprintProgress();
+            state.isNewBest = betterStars || betterTime || prevRec.stars === 0;
+          } else {
+            state.levelStars = 0;
+            state.isNewBest = false;
+          }
+          state.bestDirty = false;
+        } else if (modeKey === 'daily') {
           state.isNewBest = recordDailyRun(state.score, state.stories, activeDailyKey);
         } else {
           if (state.score > getBest()) {
@@ -5940,20 +6993,33 @@
           state.isNewBest = state.score > state.runStartBest && state.score > 0;
         }
 
-        const laurelRes = recordRunLaurelsAndUnlocks(modeKey, state.score, state.stories, state.balconies, state.dailyCadence, activeDailyKey);
+        const laurelRes = (isSprint || isLevel)
+          ? { rank: 0, earnedNewLaurel: false, newlyUnlocked: [] }
+          : recordRunLaurelsAndUnlocks(modeKey, state.score, state.stories, state.balconies, state.dailyCadence, activeDailyKey);
         state.runLaurelRank = laurelRes.rank;
         state.runUnlockedStyles = laurelRes.newlyUnlocked;
-        saveTodayTowerToSkyline(state.score, state.stories, state.tower, activeDailyKey);
+        if (!isLevel) {
+          saveTodayTowerToSkyline(state.score, state.stories, state.tower, activeDailyKey);
+        }
         if (skipUI) return;
 
-        const rivalActive = !isZen && state.beatTarget > 0 && state.beatMode === modeKey;
+        const rivalActive = !isZen && !isSprint && !isLevel && state.beatTarget > 0 && state.beatMode === modeKey;
         const rivalBeaten = rivalActive && state.score > state.beatTarget;
         const rivalWho = state.beatBy || String(state.beatTarget);
         const allowNewBestStamp = state.isNewBest && !(rivalActive && !rivalBeaten) && !isZen;
         const rushCleanFinish = isRush ? (state.stories >= 15 && !(rivalActive && !rivalBeaten)) : voluntary;
         if (!silentAudio) {
-          sound.playGameOver(allowNewBestStamp || rivalBeaten || rushCleanFinish);
-          haptic((allowNewBestStamp || rivalBeaten) ? [10, 22, 18] : 12);
+          if (isLevel && state.levelWon) {
+            sound.playBlueprintVictory(state.levelStars);
+            haptic([10, 20, 14, 24, 18]);
+          } else if (isSprint && state.sprintCompleted) {
+            const sm = getTimeAttackMedal(state.sprintElapsed);
+            sound.playBlueprintVictory(sm.rank >= 3 ? 3 : 2);
+            haptic([10, 22, 18]);
+          } else {
+            sound.playGameOver(allowNewBestStamp || rivalBeaten || rushCleanFinish);
+            haptic((allowNewBestStamp || rivalBeaten) ? [10, 22, 18] : 12);
+          }
         }
 
         const updateRushNextMedalUI = (val) => {
@@ -5970,11 +7036,52 @@
           return false;
         };
 
-        // Hero title + next milestone (Rush Medals in Rush 25, Architectural Tiers in Monument/Daily/Zen)
+        // Hero title + next milestone (Sprint / Blueprint / Rush Medals / Architectural Tiers)
         let nearMissTier = false;
         let nextTierObj = null;
         let nextRushMedalObj = null;
-        if (isRush) {
+        if (isSprint) {
+          if (state.sprintCompleted) {
+            const curM = getTimeAttackMedal(state.sprintElapsed);
+            goTier.textContent = curM.name;
+            const faster = TIME_ATTACK_MEDALS.filter((m) => m.max < state.sprintElapsed);
+            const nextFast = faster.length ? faster[faster.length - 1] : null;
+            if (nextFast) {
+              const trimNeeded = state.sprintElapsed - nextFast.max;
+              goNextTier.textContent = `${trimNeeded.toFixed(2)}s faster to ${nextFast.name}`;
+              goNextTier.classList.toggle('near-miss', trimNeeded <= 1.2);
+              goNextTier.classList.remove('hidden');
+            } else {
+              goNextTier.textContent = 'Fastest Cypress Crown Achieved!';
+              goNextTier.classList.remove('near-miss', 'hidden');
+            }
+          } else {
+            goTier.textContent = 'Sprint Cut Short';
+            const rem = Math.max(1, cfg.targetStories - state.stories);
+            nearMissTier = rem <= 3;
+            goNextTier.textContent = `${rem} more ${rem === 1 ? 'story' : 'stories'} to finish 20F`;
+            goNextTier.classList.toggle('near-miss', nearMissTier);
+            goNextTier.classList.remove('hidden');
+          }
+        } else if (isLevel) {
+          if (state.levelWon) {
+            goTier.textContent = `${cfg.num}. ${cfg.name} Cleared`;
+            if (state.levelStars < 3) {
+              goNextTier.textContent = `Next star: ${state.levelStars === 1 ? cfg.star2Hint : cfg.star3Hint}`;
+              goNextTier.classList.remove('near-miss', 'hidden');
+            } else {
+              goNextTier.textContent = 'Mastered — 3/3 Laurels!';
+              goNextTier.classList.remove('near-miss', 'hidden');
+            }
+          } else {
+            goTier.textContent = `${cfg.num}. ${cfg.name}`;
+            const rem = Math.max(0, cfg.targetStories - state.stories);
+            nearMissTier = rem <= 2;
+            goNextTier.textContent = state.levelFailReason || `${rem} more ${rem === 1 ? 'story' : 'stories'} to clear`;
+            goNextTier.classList.toggle('near-miss', nearMissTier);
+            goNextTier.classList.remove('hidden');
+          }
+        } else if (isRush) {
           const { cur: curMedal, next: nxtMedal } = getRushMedal(state.score);
           nextRushMedalObj = nxtMedal;
           goTier.textContent = curMedal.name;
@@ -5993,11 +7100,38 @@
           }
         }
 
-        // Delta pill (Priority 1: Rival ?beat= in matching mode; Priority 2: Personal Best — exempt Zen from nag!)
+        // Delta pill
         goDelta.classList.remove('positive', 'near-miss');
         let nearMissBestPts = 0;
         let shouldShowDelta = false;
-        if (rivalActive) {
+        if (isSprint) {
+          if (state.sprintCompleted && prevSprintBest > 0) {
+            const diff = state.sprintElapsed - prevSprintBest;
+            if (diff < -0.005) {
+              goDelta.textContent = `−${Math.abs(diff).toFixed(2)}s vs PB!`;
+              goDelta.classList.add('positive');
+            } else {
+              goDelta.textContent = `+${Math.abs(diff).toFixed(2)}s vs PB`;
+              goDelta.classList.toggle('near-miss', diff <= 0.75);
+            }
+            shouldShowDelta = true;
+          } else if (!state.sprintCompleted && state.sprintElapsed > 0) {
+            goDelta.textContent = `at ${formatClockSec(state.sprintElapsed)}`;
+            shouldShowDelta = true;
+          }
+        } else if (isLevel) {
+          if (cfg.timeLimit > 0 && state.sprintElapsed > 0) {
+            goDelta.textContent = state.levelWon
+              ? `${formatClockSec(state.sprintElapsed)} (limit ${cfg.timeLimit.toFixed(0)}s)`
+              : `time ${formatClockSec(state.sprintElapsed)}`;
+            goDelta.classList.toggle('positive', state.levelWon);
+            shouldShowDelta = true;
+          } else if (state.levelWon) {
+            goDelta.textContent = `${cfg.baseW}×${cfg.baseD} · ${state.perfects} perfect`;
+            goDelta.classList.add('positive');
+            shouldShowDelta = true;
+          }
+        } else if (rivalActive) {
           const diff = state.score - state.beatTarget;
           if (diff > 0) {
             goDelta.textContent = state.beatBy ? `Beat ${state.beatBy} (+${diff})!` : `Beat ${state.beatTarget} (+${diff})!`;
@@ -6027,12 +7161,20 @@
         }
         goDelta.classList.toggle('hidden', !shouldShowDelta);
 
-        // Scalloped Postage Stamp (Suppress NEW BEST when player lost a Rival challenge!)
-        const isFirstRunTower = state.runStartBest === 0 && !cfg.daily && !isRush && !isZen && !rivalActive && state.stories > 0;
+        // Scalloped Postage Stamp
+        const isFirstRunTower = state.runStartBest === 0 && !cfg.daily && !isRush && !isSprint && !isLevel && !isZen && !rivalActive && state.stories > 0;
         goNewBest.classList.remove('stamp-slam', 'postmark-daily', 'postmark-first');
         const showStampNow = () => {
           if (state.phase !== 'gameover') return;
-          if (rivalBeaten) {
+          if (isLevel && state.levelWon) {
+            goNewBest.textContent = state.levelStars === 3 ? '3★ Master' : 'Cleared';
+            goNewBest.classList.remove('hidden', 'postmark-daily', 'postmark-first');
+            if (!prefersReducedMotion()) goNewBest.classList.add('stamp-slam');
+          } else if (isSprint && state.sprintCompleted) {
+            goNewBest.textContent = isNewSprintPB ? (prevSprintBest > 0 ? 'New PB!' : '20F Clear') : '20F Clear';
+            goNewBest.classList.remove('hidden', 'postmark-daily', 'postmark-first');
+            if (!prefersReducedMotion()) goNewBest.classList.add('stamp-slam');
+          } else if (rivalBeaten) {
             goNewBest.textContent = `Beat ${rivalWho}!`;
             goNewBest.classList.remove('hidden', 'postmark-daily', 'postmark-first');
             if (!prefersReducedMotion()) goNewBest.classList.add('stamp-slam');
@@ -6054,10 +7196,15 @@
           }
         };
 
-        // Score roll + 0.65s Stamp-Pop Bonus Tally in Rush 25 (with live Rush Medal upgrade!)
+        // Score roll + Bonus Tally (Rush) or Split Chips (Time Attack)
         const hasTally = isRush && state.rushBonuses.length > 0 && !prefersReducedMotion();
-        const instantTally = prefersReducedMotion() || silentAudio || state.score <= 2;
-        if (state.rushBonuses.length > 0) {
+        const instantTally = prefersReducedMotion() || silentAudio || state.score <= 2 || isSprint || isLevel;
+        if (isSprint && state.sprintSplits.length > 0) {
+          goBonuses.innerHTML = state.sprintSplits
+            .map((sp) => `<span class="go-bonus-chip stamp-in">${sp.story}F <strong>${sp.time.toFixed(2)}s</strong></span>`)
+            .join('');
+          goBonuses.classList.remove('hidden');
+        } else if (state.rushBonuses.length > 0) {
           goBonuses.innerHTML = state.rushBonuses
             .map((b, idx) => `<span class="go-bonus-chip${(hasTally && !instantTally) ? '' : ' stamp-in'}" data-bonus-idx="${idx}">${b.label} <strong>+${b.pts}</strong></span>`)
             .join('');
@@ -6067,10 +7214,25 @@
           goBonuses.classList.add('hidden');
         }
 
-        if (instantTally) {
+        if (isSprint) {
+          goScore.textContent = state.sprintCompleted ? state.sprintElapsed.toFixed(2) : String(state.stories);
+          if (goPtsUnit) goPtsUnit.textContent = state.sprintCompleted ? 'sec' : `/ ${cfg.targetStories}F`;
+          showStampNow();
+        } else if (isLevel) {
+          if (state.levelWon) {
+            goScore.textContent = '★'.repeat(state.levelStars) + '☆'.repeat(3 - state.levelStars);
+            if (goPtsUnit) goPtsUnit.textContent = cfg.timeLimit > 0 ? formatClockSec(state.sprintElapsed) : `${state.stories}F`;
+          } else {
+            goScore.textContent = String(state.stories);
+            if (goPtsUnit) goPtsUnit.textContent = `/ ${cfg.targetStories}F`;
+          }
+          showStampNow();
+        } else if (instantTally) {
           goScore.textContent = String(state.score);
+          if (goPtsUnit) goPtsUnit.textContent = state.score === 1 ? 'pt' : 'pts';
           showStampNow();
         } else if (hasTally) {
+          if (goPtsUnit) goPtsUnit.textContent = state.score === 1 ? 'pt' : 'pts';
           goNewBest.classList.add('hidden');
           goDelta.classList.add('hidden');
           let shownStamp = false;
@@ -6142,6 +7304,7 @@
           }, 260 + state.rushBonuses.length * 110);
           state.tallyTimers.push(endId);
         } else {
+          if (goPtsUnit) goPtsUnit.textContent = state.score === 1 ? 'pt' : 'pts';
           const targetScore = state.score;
           const rollStart = performance.now();
           const rollDur = 260;
@@ -6170,7 +7333,7 @@
 
         // Earned Courtyard Laurel pill on Monument / Daily / Pure Game Over
         if (goLaurelPill) {
-          const showLaurel = !isRush && !isZen && state.runLaurelRank > 0;
+          const showLaurel = !isRush && !isSprint && !isLevel && !isZen && state.runLaurelRank > 0;
           if (showLaurel) {
             goLaurelPill.textContent = laurelRes.earnedNewLaurel
               ? `New Laurel — ${LAUREL_NAMES[state.runLaurelRank]}`
@@ -6179,14 +7342,14 @@
           goLaurelPill.classList.toggle('hidden', !showLaurel);
         }
 
-        // Daily Siesta Grace indicator (for today's Daily or 15-min UTC rollover grace, never historical ?d= challenges)
+        // Daily Siesta Grace indicator
         if (goSiestaPill) {
           const siestaArmed = modeKey === 'daily' && isSiestaGraceArmed(activeDailyKey);
           goSiestaPill.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9.2 12.2l1.9 1.9 3.7-3.9"/></svg>Siesta Grace Armed';
           goSiestaPill.classList.toggle('hidden', !siestaArmed);
         }
 
-        // Newly unlocked Architectural Style banner (clickable -> equips or opens Folio!)
+        // Newly unlocked Architectural Style banner
         if (state.runUnlockedStyles.length > 0) {
           const unlockedId = state.runUnlockedStyles[0];
           const extraCount = state.runUnlockedStyles.length - 1;
@@ -6202,19 +7365,21 @@
           goUnlockBanner.classList.add('hidden');
         }
 
-        if (goPtsUnit) goPtsUnit.textContent = state.score === 1 ? 'pt' : 'pts';
         goStories.textContent = String(state.stories);
         if (goStoriesLabel) goStoriesLabel.textContent = state.stories === 1 ? 'Story' : 'Stories';
         goPerfects.textContent = String(state.perfects);
         if (goPerfectsLabel) goPerfectsLabel.textContent = state.perfects === 1 ? 'Perfect' : 'Perfects';
 
-        if (modeKey === 'daily' && isDailyStreakDate(activeDailyKey)) {
+        if (isSprint) {
+          goThirdLabel.textContent = 'Hot';
+          goThirdVal.textContent = String(state.hotDrops);
+        } else if (modeKey === 'daily' && isDailyStreakDate(activeDailyKey)) {
           goThirdLabel.textContent = 'Streak';
           goThirdVal.textContent = `${getValidDailyStreak() || (state.stories > 0 ? 1 : 0)}d`;
         } else if (modeKey === 'rush') {
           goThirdLabel.textContent = 'Hot';
           goThirdVal.textContent = String(state.hotDrops);
-        } else if (MODES[modeKey].arches) {
+        } else if (cfg.arches) {
           goThirdLabel.textContent = state.balconies === 1 ? 'Balcony' : 'Balconies';
           goThirdVal.textContent = String(state.balconies);
         } else {
@@ -6237,8 +7402,20 @@
           goRunRow.classList.add('hidden');
         }
 
-        // Dynamic near-miss CTA copy (Zen always stays calm: "Build Again")
-        if (isZen) {
+        // Dynamic near-miss CTA copy & Next Blueprint button
+        const hasNextLevel = isLevel && state.levelWon && (activeLevelIdx + 1 < BLUEPRINT_LEVELS.length);
+        if (btnNextLevel) {
+          btnNextLevel.classList.toggle('hidden', !hasNextLevel);
+          if (hasNextLevel) {
+            const nxt = BLUEPRINT_LEVELS[activeLevelIdx + 1];
+            btnNextLevel.textContent = `Next: ${nxt.num} →`;
+          }
+        }
+        if (isLevel) {
+          btnPlayAgain.textContent = state.levelWon ? 'Replay' : 'Retry Blueprint';
+        } else if (isSprint) {
+          btnPlayAgain.textContent = state.sprintCompleted ? 'Sprint Again' : 'Retry Sprint';
+        } else if (isZen) {
           btnPlayAgain.textContent = 'Build Again';
         } else if (nearMissBestPts > 0) {
           btnPlayAgain.textContent = rivalActive
@@ -6254,7 +7431,7 @@
           btnPlayAgain.textContent = 'Play Again';
         }
 
-        // Morph Copy -> Send (SCORE) when beating a friend's challenge (compact so it fits 375px SE!)
+        // Morph Copy -> Send (SCORE) when beating a friend's challenge
         btnCopyLabel.textContent = rivalBeaten ? `Send (${state.score})` : 'Copy';
 
         // Keep Postcard button ALWAYS accessible; show dedicated Run-1 discovery row when appropriate!
@@ -6264,7 +7441,7 @@
         const HOURGLASS_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="2.5" width="14" height="2.4" rx="1.1"/><rect x="5" y="19.1" width="14" height="2.4" rx="1.1"/><path d="M7 5.5h10v1.3c0 2.1-1.6 4.1-3.5 5.2 1.9 1.1 3.5 3.1 3.5 5.2v1.3H7v-1.3c0-2.1 1.6-4.1 3.5-5.2C8.6 10.9 7 8.9 7 6.8V5.5z"/></svg>';
         const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>';
         let showTryRow = false;
-        if (!isZen && isFirstRunTower && state.stories < 8 && rushNeverPlayed) {
+        if (!isZen && !isSprint && !isLevel && isFirstRunTower && state.stories < 8 && rushNeverPlayed) {
           state.featuredActionMode = 'try_rush';
           showTryRow = true;
           if (btnTryRushIcon) btnTryRushIcon.innerHTML = HOURGLASS_SVG;
@@ -6274,7 +7451,7 @@
             btnTryRush.title = 'Jump straight into 25-second Rush 25!';
           }
           if (goTryRushRow) goTryRushRow.classList.remove('hidden');
-        } else if (!isZen && isFirstRunTower && state.stories < 8 && dailyUnplayedToday) {
+        } else if (!isZen && !isSprint && !isLevel && isFirstRunTower && state.stories < 8 && dailyUnplayedToday) {
           state.featuredActionMode = 'try_daily';
           showTryRow = true;
           if (btnTryRushIcon) btnTryRushIcon.innerHTML = SUN_SVG;
@@ -6313,10 +7490,12 @@
           state.originYFactor = state.targetOriginYFactor;
         }
         if (!silentAudio) {
-          const scoreUnit = state.score === 1 ? 'point' : 'points';
-          const storyUnit = state.stories === 1 ? 'story' : 'stories';
-          const bestSuffix = allowNewBestStamp ? ', New Best!' : '';
-          announceSR(`Run complete. ${state.score} ${scoreUnit}, ${state.stories} ${storyUnit}${bestSuffix}`, true);
+          const summaryMsg = isLevel
+            ? (state.levelWon ? `Blueprint ${cfg.num} cleared with ${state.levelStars} stars.` : `Blueprint ${cfg.num} ended at ${state.stories} stories.`)
+            : (isSprint
+              ? (state.sprintCompleted ? `20 story sprint finished in ${formatClockSec(state.sprintElapsed)}.` : `Sprint ended at ${state.stories} stories.`)
+              : `Run complete. ${state.score} ${state.score === 1 ? 'point' : 'points'}, ${state.stories} ${state.stories === 1 ? 'story' : 'stories'}${allowNewBestStamp ? ', New Best!' : ''}`);
+          announceSR(summaryMsg, true);
         }
         setTimeout(() => {
           if (state.phase === 'gameover') {
@@ -6360,7 +7539,7 @@
           }
         }
         const spanH = Math.max(240, (maxIY - minIY) + 120);
-        const spanW = Math.max(BASE_SIZE * 1.8, maxIX - minIX + 48);
+        const spanW = Math.max(Math.max(runBaseW(), runBaseD()) * 1.8, maxIX - minIX + 48);
         state.targetZoom = clamp(Math.min(computeBaseZoom(), availH / spanH, (viewW * 0.88) / spanW), 0.14, 1.04);
         state.targetCamX = (minIX + maxIX) * 0.5;
         state.targetCamY = -(minIY + maxIY) * 0.5;
@@ -6371,7 +7550,7 @@
       // Core 1-Tap Drop Logic
       // ============================================================
       function computePerfectThreshold(prevSize, speed, kind = 'stone') {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const isRush = cfg.rushSeconds > 0;
         const inFrenzy = isRush && state.frenzyLeft > 0;
         const frenzyBoost = inFrenzy ? 1.10 : 1.0;
@@ -6612,24 +7791,31 @@
 
         state.lastDropWallMs = nowMs;
         if (state.rushAwaitFirstDrop) state.rushAwaitFirstDrop = false;
+        if (state.sprintAwaitFirstDrop) state.sprintAwaitFirstDrop = false;
         if (!storage.get('terrace_seen_tap')) storage.set('terrace_seen_tap', '1');
 
         const cur = state.active;
         const prev = state.tower[state.tower.length - 1];
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const isX = cur.axis === 'x';
         const isRush = cfg.rushSeconds > 0;
+        const isSprint = modeKey === 'timeattack';
+        const isLevel = Boolean(cfg.isLevel);
         const isZen = modeKey === 'zen';
+        const maxW = runBaseW();
+        const maxD = runBaseD();
 
         const curCenter = isX ? cur.x : cur.z;
         const prevCenter = isX ? prev.x : prev.z;
         const prevSize = isX ? prev.w : prev.d;
-        // 14ms mobile touch-to-glass coyote compensation scaled by current Freeze, Buzzer & Resume speed
+        // 14ms mobile touch-to-glass coyote compensation scaled by current Freeze, Buzzer, Focus Brace & Resume speed
         let speedScale = 1.0;
         if (state.buzzerActive) {
           speedScale = 0.72;
         } else if (isRush && state.freezeLeft > 0) {
           speedScale = state.freezeLeft < 0.45 ? lerp(1.0, 0.76, state.freezeLeft / 0.45) : 0.76;
+        } else if (state.focusBracing && state.focusCharge > 0) {
+          speedScale = 0.58;
         }
         const archMin = cur.isFirstEverArch ? 0.10 : ARCH_MIN_OVERHANG;
         const maxArchOverhang = getArchMaxOverhang(cur.level);
@@ -6782,10 +7968,14 @@
 
           if (cur.kind === 'keystone') {
             const kGain = isRush ? 22 : 18;
-            newW = Math.min(BASE_SIZE, newW + kGain);
-            newD = Math.min(BASE_SIZE, newD + kGain);
+            newW = Math.min(maxW, newW + kGain);
+            newD = Math.min(maxD, newD + kGain);
             pointsEarned += 2;
             bloom = true;
+            if (isSprint && state.sprintElapsed > 0.15) {
+              state.sprintElapsed = Math.max(0.01, state.sprintElapsed - 0.15);
+              spawnFloat(prev.x, cur.y + SLAB_HEIGHT * 1.4, prev.z, '−0.15s KEYSTONE', isLightTheme ? '#186a3a' : '#8ee89a', 1.14, cur);
+            }
             if (isRush && wasFrenzy) {
               state.frenzyLeft = Math.min(7.5, state.frenzyLeft + 1.8);
               state.frenzyMax = Math.max(state.frenzyMax || 5.0, state.frenzyLeft);
@@ -6793,8 +7983,8 @@
             }
             state.runMarks.push('K');
           } else if (cur.kind === 'fiesta') {
-            newW = Math.min(BASE_SIZE, newW + 12);
-            newD = Math.min(BASE_SIZE, newD + 12);
+            newW = Math.min(maxW, newW + 12);
+            newD = Math.min(maxD, newD + 12);
             pointsEarned += 2;
             bloom = true;
             if (wasFrenzy || state.freezeLeft > 0) {
@@ -6831,32 +8021,32 @@
             } else {
               // Cap at 3 clock halts per Rush run; subsequent Freeze tiles grant +12 Surge & widen!
               triggeredFreezeSurge = true;
-              newW = Math.min(BASE_SIZE, newW + 12);
-              newD = Math.min(BASE_SIZE, newD + 12);
+              newW = Math.min(maxW, newW + 12);
+              newD = Math.min(maxD, newD + 12);
               bloom = true;
               sunSpanFlatBonus += 12;
             }
             state.runMarks.push('Z');
           } else if (cur.kind === 'arch') {
-            newW = Math.min(BASE_SIZE, newW + 10);
-            newD = Math.min(BASE_SIZE, newD + 10);
+            newW = Math.min(maxW, newW + 10);
+            newD = Math.min(maxD, newD + 10);
             pointsEarned += 1;
             bloom = true;
             state.runMarks.push(isHotDrop ? 'H' : 'P');
           } else {
             state.runMarks.push(isHotDrop ? 'H' : 'P');
             if (isRush && state.frenzyLeft > 0) {
-              if (newW < BASE_SIZE || newD < BASE_SIZE) {
-                newW = Math.min(BASE_SIZE, newW + 6);
-                newD = Math.min(BASE_SIZE, newD + 6);
+              if (newW < maxW || newD < maxD) {
+                newW = Math.min(maxW, newW + 6);
+                newD = Math.min(maxD, newD + 6);
                 bloom = true;
               }
             } else if (state.streak >= cfg.expandStreak) {
-              if (newW <= newD && newW < BASE_SIZE) {
-                newW = Math.min(BASE_SIZE, newW + cfg.expandGain);
+              if (newW <= newD && newW < maxW) {
+                newW = Math.min(maxW, newW + cfg.expandGain);
                 bloom = true;
-              } else if (newD < BASE_SIZE) {
-                newD = Math.min(BASE_SIZE, newD + cfg.expandGain);
+              } else if (newD < maxD) {
+                newD = Math.min(maxD, newD + cfg.expandGain);
                 bloom = true;
               }
             }
@@ -6866,8 +8056,8 @@
           if (canCounterbalance) {
             sunSpanTriggered = true;
             state.counterbalanceChain += 1;
-            newW = Math.min(BASE_SIZE, newW + 8);
-            newD = Math.min(BASE_SIZE, newD + 8);
+            newW = Math.min(maxW, newW + 8);
+            newD = Math.min(maxD, newD + 8);
             sunSpanFlatBonus += isHotDrop ? 6 : 4;
             bloom = true;
           }
@@ -7075,8 +8265,8 @@
           if (oppositeFlank && isHotDrop) {
             sunSpanTriggered = true;
             state.counterbalanceChain += 1;
-            archW = Math.min(BASE_SIZE, archW + 8);
-            archD = Math.min(BASE_SIZE, archD + 8);
+            archW = Math.min(maxW, archW + 8);
+            archD = Math.min(maxD, archD + 8);
             sunSpanFlatBonus = 4;
           }
 
@@ -7297,18 +8487,53 @@
           sound.setAmbientActive(true, state.stories, isZen);
         }
 
+        // Emotion-in-Controls: Weighted Stone Resonance scaled by slab surface area + Breath Focus recharge on clean drops
+        const weightRatio = clamp((placed.w * placed.d) / (180 * 180), 0.14, 1.45);
+        if (!prefersReducedMotion()) {
+          const massRecoil = lerp(0.76, 1.18, clamp(weightRatio, 0, 1.2) / 1.2);
+          state.bounceVel *= massRecoil;
+          placed.settleAmp = (placed.settleAmp || 0.08) * lerp(0.84, 1.16, clamp(weightRatio, 0, 1.2) / 1.2);
+        }
+        if (weightRatio >= 0.42 && (isPerfect || isCantileverArch)) {
+          sound.playWeightedThud(weightRatio);
+        }
+        if (cfg.holdBrace && (isPerfect || isCantileverArch)) {
+          state.focusCharge = clamp(state.focusCharge + 0.35, 0, 1);
+        }
+
+        // Time Attack Split Tracking (Stories 5, 10, 15, 20)
+        if (isSprint && (state.stories === 5 || state.stories === 10 || state.stories === 15 || state.stories === cfg.targetStories)) {
+          const splitSec = state.sprintElapsed;
+          state.sprintSplits.push({ story: state.stories, time: splitSec });
+          const pbSplits = getTimeAttackSplits();
+          const pbMatch = Array.isArray(pbSplits) ? pbSplits.find((sp) => sp && sp.story === state.stories) : null;
+          if (pbMatch && typeof pbMatch.time === 'number' && pbMatch.time > 0) {
+            const dSec = splitSec - pbMatch.time;
+            const ahead = dSec <= 0.005;
+            state.sprintSplitFlashText = `${state.stories}F  ${ahead ? '−' : '+'}${Math.abs(dSec).toFixed(2)}s`;
+            state.sprintSplitFlashClass = ahead ? 'ahead' : 'behind';
+            state.sprintSplitFlashUntil = performance.now() + 1650;
+            sound.playSplitTick(ahead);
+          } else {
+            state.sprintSplitFlashText = `${state.stories}F  ${splitSec.toFixed(2)}s`;
+            state.sprintSplitFlashClass = 'ahead';
+            state.sprintSplitFlashUntil = performance.now() + 1350;
+            sound.playSplitTick(true);
+          }
+        }
+
         // Combined milestone checks: Rival Ribbon pierce, Tier crossing & New Best (no clobbering!)
         let tierCrossed = null;
         const newTier = getTierName(state.stories);
         if (newTier !== state.lastTierName) {
           state.lastTierName = newTier;
-          if (!isRush && !isZen) {
+          if (!isRush && !isSprint && !isLevel && !isZen) {
             tierCrossed = newTier;
             sound.playTierCrossing();
           }
         }
 
-        if (modeKey !== 'daily' && state.score > getBest()) {
+        if (modeKey !== 'daily' && !isSprint && !isLevel && state.score > getBest()) {
           state.bestDirty = true;
         }
 
@@ -7317,7 +8542,7 @@
         }
 
         let justBeatRival = false;
-        if (!isZen && state.beatTarget > 0 && state.beatMode === modeKey && !state.passedBeat && state.score > state.beatTarget) {
+        if (!isZen && !isSprint && !isLevel && state.beatTarget > 0 && state.beatMode === modeKey && !state.passedBeat && state.score > state.beatTarget) {
           state.passedBeat = true;
           state.ribbonSnapAnim = 1;
           justBeatRival = true;
@@ -7327,7 +8552,7 @@
         }
 
         let justPassedBest = false;
-        if (!isZen && !state.passedBest && state.runStartBest > 0 && state.score > state.runStartBest) {
+        if (!isZen && !isSprint && !isLevel && !state.passedBest && state.runStartBest > 0 && state.score > state.runStartBest) {
           state.passedBest = true;
           justPassedBest = true;
           if (!justBeatRival) state.ribbonSnapAnim = 1;
@@ -7341,7 +8566,7 @@
             sound.playNewBestChime();
             haptic([8, 20, 14]);
           }
-        } else if (!isZen && state.score > getBest() && state.runStartBest > 0) {
+        } else if (!isZen && !isSprint && !isLevel && state.score > getBest() && state.runStartBest > 0) {
           hudBest.textContent = String(state.score);
         }
 
@@ -7358,6 +8583,47 @@
         updateScoreUI(true, popTier);
         updateFrenzyPips();
         updateTimerUI();
+
+        // Time Attack Victory: Reached Story 20!
+        if (isSprint && state.stories >= cfg.targetStories) {
+          state.sprintCompleted = true;
+          state.active = null;
+          state.focusBracing = false;
+          if (!prefersReducedMotion()) state.edgePulse = 0.85;
+          spawnFiestaRibbons(placed, 22);
+          spawnFloat(placed.x, placed.y + SLAB_HEIGHT * 1.45, placed.z, formatClockSec(state.sprintElapsed), isLightTheme ? '#186a3a' : '#ffe38a', 1.2);
+          btnPause.classList.add('hidden');
+          state.pendingGameOverTimer = setTimeout(() => {
+            state.pendingGameOverTimer = null;
+            if (state.phase === 'playing') triggerGameOver(true);
+          }, prefersReducedMotion() ? 180 : 290);
+          return;
+        }
+
+        // Blueprint Level Completion Check
+        if (isLevel && state.stories >= cfg.targetStories) {
+          const metBalconies = !cfg.targetBalconies || state.balconies >= cfg.targetBalconies;
+          const metTime = !cfg.timeLimit || state.sprintElapsed <= cfg.timeLimit;
+          state.levelWon = Boolean(metBalconies && metTime);
+          if (!metBalconies) {
+            state.levelFailReason = `Need ${cfg.targetBalconies} balconies (built ${state.balconies})`;
+          } else if (!metTime) {
+            state.levelFailReason = `Finished in ${formatClockSec(state.sprintElapsed)} (limit ${cfg.timeLimit.toFixed(0)}s)`;
+          }
+          state.active = null;
+          state.focusBracing = false;
+          if (state.levelWon) {
+            if (!prefersReducedMotion()) state.edgePulse = 0.90;
+            spawnFiestaRibbons(placed, 22);
+            spawnFloat(placed.x, placed.y + SLAB_HEIGHT * 1.45, placed.z, 'BLUEPRINT CLEARED!', isLightTheme ? '#9b4f1c' : '#ffe38a', 1.18);
+          }
+          btnPause.classList.add('hidden');
+          state.pendingGameOverTimer = setTimeout(() => {
+            state.pendingGameOverTimer = null;
+            if (state.phase === 'playing') triggerGameOver(true);
+          }, prefersReducedMotion() ? 200 : 340);
+          return;
+        }
 
         // Final Bell Buzzer Beater resolution: finish Rush 25 cleanly right after the Last Drop!
         if (isRush && state.buzzerActive) {
@@ -7381,7 +8647,7 @@
         }
 
         spawnActiveSlab();
-        if (!isRush) {
+        if (!isRush && !isSprint && !isLevel) {
           saveActiveRunSnapshot();
         }
       }
@@ -7413,15 +8679,21 @@
       // ============================================================
       function updateScoreUI(pop, tier = 0) {
         shell.classList.toggle('zen-quiet', modeKey === 'zen' && state.phase === 'playing' && state.stories >= 1);
-        const delta = state.score - state.displayScore;
-        if (!pop || prefersReducedMotion() || delta <= 1) {
+        if (modeKey === 'timeattack' || modeKey === 'level') {
           state.displayScore = state.score;
           state.scoreRollUntil = 0;
-          hudScore.textContent = String(state.score);
-          hudScore.setAttribute('aria-label', `Score ${state.score}`);
+          updateSprintUI();
         } else {
-          state.scoreRollFrom = state.displayScore;
-          state.scoreRollUntil = performance.now() + 140;
+          const delta = state.score - state.displayScore;
+          if (!pop || prefersReducedMotion() || delta <= 1) {
+            state.displayScore = state.score;
+            state.scoreRollUntil = 0;
+            hudScore.textContent = String(state.score);
+            hudScore.setAttribute('aria-label', `Score ${state.score}`);
+          } else {
+            state.scoreRollFrom = state.displayScore;
+            state.scoreRollUntil = performance.now() + 140;
+          }
         }
 
         if (pop && !prefersReducedMotion() && typeof hudScore.animate === 'function') {
@@ -7442,15 +8714,29 @@
       }
 
       function updateHeaderUI() {
-        const bestVal = Math.max(getBest(), (state.phase === 'playing' || state.phase === 'paused') ? state.score : 0);
+        const cfg = getActiveRunConfig();
         const dailyKey = (state.phase === 'menu' || !state.dailyDateKey) ? getActiveDailyDateKey() : state.dailyDateKey;
         const isHistDaily = modeKey === 'daily' && dailyKey !== getDateKey();
-        hudModeLabel.textContent = isHistDaily ? `Daily #${getDailyPuzzleNumber(dailyKey)}` : MODES[modeKey].label;
-        hudBestLabel.textContent = modeKey === 'daily' ? (isHistDaily ? 'Best' : 'Today') : 'Best';
-        hudBest.textContent = String(bestVal);
-        // Hide redundant "BEST 0" pennant on Menu, 0-story Run-1 Game Over, during Run 1 (playing or paused), and in Calm Zen sanctuary!
-        const hideRun1Best = (state.phase === 'playing' || state.phase === 'paused') && state.runStartBest === 0 && !state.passedBest;
-        const hideBestPill = modeKey === 'zen' || ((state.phase === 'menu' || state.phase === 'gameover') && bestVal === 0) || hideRun1Best;
+        hudModeLabel.textContent = isHistDaily ? `Daily #${getDailyPuzzleNumber(dailyKey)}` : cfg.label;
+        let hideBestPill = false;
+        if (modeKey === 'timeattack') {
+          const pb = getBestTimeAttack();
+          hudBestLabel.textContent = 'PB';
+          hudBest.textContent = pb > 0 ? formatClockSec(pb) : '--';
+          hideBestPill = pb <= 0;
+        } else if (modeKey === 'level') {
+          const rec = blueprintProgress[cfg.id];
+          const stars = rec && rec.stars ? rec.stars : 0;
+          hudBestLabel.textContent = 'Best';
+          hudBest.textContent = stars > 0 ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '';
+          hideBestPill = stars <= 0;
+        } else {
+          const bestVal = Math.max(getBest(), (state.phase === 'playing' || state.phase === 'paused') ? state.score : 0);
+          hudBestLabel.textContent = modeKey === 'daily' ? (isHistDaily ? 'Best' : 'Today') : 'Best';
+          hudBest.textContent = String(bestVal);
+          const hideRun1Best = (state.phase === 'playing' || state.phase === 'paused') && state.runStartBest === 0 && !state.passedBest;
+          hideBestPill = modeKey === 'zen' || ((state.phase === 'menu' || state.phase === 'gameover') && bestVal === 0) || hideRun1Best;
+        }
         hudBestPill.classList.toggle('hidden', hideBestPill);
         document.documentElement.classList.toggle('has-menu-pennant', state.phase === 'menu' && !hideBestPill);
         if (folioDot) {
@@ -7459,11 +8745,12 @@
       }
 
       function updateModeUI() {
-        const pillMode = (modeKey === 'zen' || modeKey === 'pure') ? 'monument' : modeKey;
+        const pillMode = (modeKey === 'zen' || modeKey === 'pure') ? 'monument' : (modeKey === 'level' ? 'monument' : modeKey);
         const isZen = modeKey === 'zen';
+        const cfg = getActiveRunConfig();
         const dailyKey = getActiveDailyDateKey();
         const isHistoricalDaily = dailyKey !== getDateKey();
-        btnStartLabel.textContent = MODES[modeKey].cta || 'Build';
+        btnStartLabel.textContent = cfg.cta || 'Build';
         if (modeKey === 'daily') {
           if (isHistoricalDaily) {
             startSubtitle.textContent = `Daily #${getDailyPuzzleNumber(dailyKey)} (${getNiceDate(dailyKey)}), shared tower`;
@@ -7478,14 +8765,19 @@
               startSubtitle.textContent = `Daily #${getDailyPuzzleNumber(dailyKey)}, today’s shared tower for everyone`;
             }
           }
+        } else if (modeKey === 'timeattack') {
+          const pb = getBestTimeAttack();
+          startSubtitle.textContent = pb > 0
+            ? `20-story sprint — PB ${formatClockSec(pb)} (${getTimeAttackMedal(pb).name})`
+            : 'Race 20 stories on the clock — Keystones trim −0.15s';
         } else if (modeKey === 'monument' && getBest('monument') === 0) {
           startSubtitle.textContent = 'Tap to stack, overhang pale arches for balconies';
         } else {
-          startSubtitle.textContent = MODES[modeKey].subtitle;
+          startSubtitle.textContent = cfg.subtitle;
         }
 
         // Scope ?beat= banner strictly to its matching mode (never in Zen!), or show dismissible archive banner on bare ?mode=daily&d=
-        const rivalActiveHere = !isZen && state.beatTarget > 0 && state.beatMode === modeKey;
+        const rivalActiveHere = !isZen && modeKey !== 'timeattack' && modeKey !== 'level' && state.beatTarget > 0 && state.beatMode === modeKey;
         const btnChallengeDismiss = document.getElementById('btn-challenge-dismiss');
         if (rivalActiveHere) {
           const who = state.beatBy ? `${state.beatBy}'s ` : '';
@@ -7525,6 +8817,11 @@
           const todayBest = getBest('daily');
           const streakStr = curDailyStreak > 0 ? `, ${curDailyStreak}d streak` : '';
           skylineStatus.textContent = `Daily #${getDailyPuzzleNumber(dailyKey)} — ${isHistoricalDaily ? 'Best' : 'Today’s Best'}: ${todayBest}${streakStr}`;
+        } else if (modeKey === 'timeattack') {
+          const pb = getBestTimeAttack();
+          skylineStatus.textContent = pb > 0
+            ? `Sprint 20F — PB ${formatClockSec(pb)} · Live 5F/10F/15F/20F splits`
+            : '20-story speedrun · Flow Momentum & Keystone −0.15s trims';
         } else {
           const days = skylineHistory.length;
           skylineStatus.textContent = days > 0
@@ -7532,7 +8829,7 @@
             : 'One-thumb flow, Daily Tower & 7-day skyline';
         }
 
-        // Calm Zen pill inside fixed-height .zen-slot (.slot-hidden prevents 0px CTA jump across tabs!)
+        // Calm Zen pill + Courtyard Blueprints Levels pill inside .zen-slot
         if (btnZenToggle) {
           btnZenToggle.classList.toggle('slot-hidden', pillMode !== 'monument');
           btnZenToggle.setAttribute('aria-hidden', pillMode !== 'monument' ? 'true' : 'false');
@@ -7540,6 +8837,10 @@
           btnZenToggle.classList.toggle('active', isZen);
           btnZenToggle.setAttribute('aria-pressed', isZen ? 'true' : 'false');
           btnZenLabel.textContent = isZen ? 'Calm Zen: On' : 'Calm Zen: Off';
+        }
+        if (btnLevelsLabel) {
+          const bpSum = getBlueprintStatsSummary();
+          btnLevelsLabel.textContent = `Levels (${bpSum.cleared}/${bpSum.total})`;
         }
         if (tabMonumentLabel) {
           tabMonumentLabel.textContent = monumentZen ? 'Zen Flow' : (monumentPure ? 'Pure' : 'Monument');
@@ -7565,9 +8866,10 @@
           btnFolioPureLabel.textContent = monumentPure ? 'On' : 'Off';
         }
 
-        // Daily completion ✓ badge or #N unplayed badge; Rush 25s badge until played
+        // Mode badges
         const dailyPlayed = (dailyMeta.scores[getDateKey()] || 0) > 0;
         const rushUnplayed = getBest('rush') === 0;
+        const sprintPB = getBestTimeAttack();
         if (badgeDaily) {
           if (dailyPlayed) {
             badgeDaily.textContent = '✓';
@@ -7582,6 +8884,11 @@
         if (badgeRush) {
           badgeRush.textContent = '25s';
           badgeRush.classList.toggle('hidden', !rushUnplayed || pillMode === 'rush');
+        }
+        if (badgeSprint) {
+          badgeSprint.textContent = sprintPB > 0 ? `${sprintPB.toFixed(1)}s` : '20F';
+          badgeSprint.classList.toggle('done', sprintPB > 0);
+          badgeSprint.classList.toggle('hidden', pillMode === 'timeattack');
         }
 
         let activeSvgNode = null;
@@ -7603,6 +8910,56 @@
             btnStartIcon.appendChild(clone);
           }
         }
+      }
+
+      function renderBlueprintSheet() {
+        if (!blueprintGrid) return;
+        const sum = getBlueprintStatsSummary();
+        if (bpProgressCount) {
+          bpProgressCount.textContent = `${sum.cleared} / ${sum.total} Cleared · ${sum.stars} / ${sum.total * 3} ★`;
+        }
+        blueprintGrid.innerHTML = BLUEPRINT_LEVELS.map((bp, idx) => {
+          const rec = blueprintProgress[bp.id] || { stars: 0, bestTime: 0 };
+          const starsHtml = [1, 2, 3].map((n) => `<span class="${rec.stars >= n ? 'on' : ''}">★</span>`).join('');
+          const timeChip = (bp.timeLimit > 0 && rec.bestTime > 0) ? `<span class="bp-chip">${formatClockSec(rec.bestTime)}</span>` : '';
+          const chipsHtml = (bp.chips || []).map((c) => `<span class="bp-chip">${c}</span>`).join('') + timeChip;
+          return `<button class="blueprint-card${rec.stars > 0 ? ' cleared' : ''}" type="button" data-level-idx="${idx}" aria-label="Blueprint ${bp.num} ${bp.name}, ${rec.stars} of 3 stars">
+            <div class="bp-head">
+              <span class="bp-num">Blueprint ${bp.num}</span>
+              <span class="bp-stars" aria-hidden="true">${starsHtml}</span>
+            </div>
+            <div class="bp-name">${bp.name}</div>
+            <div class="bp-desc">${bp.desc}</div>
+            <div class="bp-chips">${chipsHtml}</div>
+          </button>`;
+        }).join('');
+      }
+
+      let lastFocusBeforeLevels = null;
+      function setLevelsOpen(open, fromPointer = false) {
+        if (!overlayLevels) return;
+        if (open) lastFocusBeforeLevels = fromPointer ? null : document.activeElement;
+        overlayLevels.classList.toggle('hidden', !open);
+        syncModalInert();
+        if (open) {
+          renderBlueprintSheet();
+          setTimeout(() => {
+            const target = btnLevelsX || btnLevelsClose;
+            if (target && target.focus) target.focus({ preventScroll: true });
+          }, 30);
+        } else {
+          if (lastFocusBeforeLevels && lastFocusBeforeLevels.focus && document.contains(lastFocusBeforeLevels)) {
+            lastFocusBeforeLevels.focus({ preventScroll: true });
+          }
+          lastFocusBeforeLevels = null;
+        }
+      }
+
+      function startBlueprintLevel(idx) {
+        activeLevelIdx = clamp(idx, 0, BLUEPRINT_LEVELS.length - 1);
+        modeKey = 'level';
+        if (overlayLevels) overlayLevels.classList.add('hidden');
+        startGame();
       }
 
       const LOCK_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -8166,15 +9523,16 @@
           minIY = Math.min(minIY, iyTop);
           maxIY = Math.max(maxIY, iyBot);
         }
-        const pedHs = (BASE_SIZE + 56) * COS30;
+        const baseMax = Math.max(runBaseW(), runBaseD());
+        const pedHs = (baseMax + 56) * COS30;
         minIX = Math.min(minIX, -pedHs);
         maxIX = Math.max(maxIX, pedHs);
-        maxIY = Math.max(maxIY, pedDepth + (BASE_SIZE + 54) * 0.52);
+        maxIY = Math.max(maxIY, pedDepth + (baseMax + 54) * 0.52);
 
         const availTop = 415;
         const availBot = 1265;
         const availH = availBot - availTop;
-        const spanW = Math.max(BASE_SIZE * 2.15, maxIX - minIX + 80);
+        const spanW = Math.max(baseMax * 2.15, maxIX - minIX + 80);
         const spanH = Math.max(340, (maxIY - minIY) + 60);
         const zScale = clamp(Math.min((pw * 0.72) / spanW, (availH * 0.90) / spanH), 0.30, 1.46);
         const midX = (minIX + maxIX) * 0.5;
@@ -8187,7 +9545,7 @@
         });
 
         const mistPt = proj(0, -pedDepth - 30, 0);
-        const mistRx = (BASE_SIZE + 54) * 0.85 * zScale;
+        const mistRx = (baseMax + 54) * 0.85 * zScale;
         const mistRy = mistRx * 0.24;
         const mistGrad = g.createRadialGradient(mistPt.x, mistPt.y, mistRx * 0.08, mistPt.x, mistPt.y, mistRx);
         mistGrad.addColorStop(0, isLightTheme ? 'rgba(92, 68, 52, 0.16)' : 'rgba(16, 10, 22, 0.38)');
@@ -9072,12 +10430,16 @@
         g.restore();
       }
 
-      const COURTYARD_FRONT_PROPS = [
-        { kind: 'olive',     x: -(BASE_SIZE * 0.5 + 14), y: 0, z: BASE_SIZE * 0.5 + 4,    scale: 1.06, anim: 1 },
-        { kind: 'lantern',   x: BASE_SIZE * 0.5 + 14,    y: 0, z: -(BASE_SIZE * 0.5 - 16), scale: 1.04, anim: 1 },
-        { kind: 'urn',       x: BASE_SIZE * 0.5 + 14,    y: 0, z: BASE_SIZE * 0.5 - 18,   scale: 0.96, anim: 1 },
-        { kind: 'flowerbox', x: -10,                     y: 0, z: BASE_SIZE * 0.5 + 14,   scale: 0.92, anim: 1 }
-      ];
+      function getCourtyardFrontProps() {
+        const hw = runBaseW() * 0.5;
+        const hd = runBaseD() * 0.5;
+        return [
+          { kind: 'olive',     x: -(hw + 14), y: 0, z: hd + 4,              scale: 1.06, anim: 1 },
+          { kind: 'lantern',   x: hw + 14,    y: 0, z: -(hd - 16),          scale: 1.04, anim: 1 },
+          { kind: 'urn',       x: hw + 14,    y: 0, z: Math.max(8, hd - 18), scale: 0.96, anim: 1 },
+          { kind: 'flowerbox', x: -10,        y: 0, z: hd + 14,             scale: 0.92, anim: 1 }
+        ];
+      }
 
       function drawCourtyardPlinthTo(g, projFn, zoomVal, pedDepth, timeVal) {
         // Warm Mediterranean carved limestone & dusk travertine courtyard plinth with wide garden apron
@@ -9088,13 +10450,14 @@
           right: isLightTheme ? '#aa9882' : '#3a2f38',
           edge: isLightTheme ? 'rgba(255,252,244,0.58)' : 'rgba(255,232,202,0.22)'
         };
-        const apronW = BASE_SIZE + 52;
-        drawBoxTo(g, projFn, zoomVal, 0, -pedDepth, 0, BASE_SIZE + 28, pedDepth - 24, BASE_SIZE + 28, pedCol, 'courtyard', false, false, null, 0);
-        drawBoxTo(g, projFn, zoomVal, 0, -24, 0, apronW, 24, apronW, pedCol, 'courtyard', false, false, null, 0);
+        const bw = runBaseW();
+        const bd = runBaseD();
+        drawBoxTo(g, projFn, zoomVal, 0, -pedDepth, 0, bw + 28, pedDepth - 24, bd + 28, pedCol, 'courtyard', false, false, null, 0);
+        drawBoxTo(g, projFn, zoomVal, 0, -24, 0, bw + 52, 24, bd + 52, pedCol, 'courtyard', false, false, null, 0);
       }
 
       function drawCourtyardFrontPropsTo(g, projFn, zoomVal, timeVal) {
-        for (const pr of COURTYARD_FRONT_PROPS) {
+        for (const pr of getCourtyardFrontProps()) {
           drawBlenderProp(g, projFn, zoomVal, pr, timeVal);
         }
       }
@@ -9121,7 +10484,7 @@
         const pedDepth = isFloatingView ? 92 : 130;
         if (isFloatingView) {
           const mistPt = project(0, -pedDepth - 30, 0);
-          const mistRx = (BASE_SIZE + 54) * 0.84 * state.zoom;
+          const mistRx = (Math.max(runBaseW(), runBaseD()) + 54) * 0.84 * state.zoom;
           const mistRy = mistRx * 0.24;
           const mistGrad = ctx.createRadialGradient(mistPt.x, mistPt.y, mistRx * 0.08, mistPt.x, mistPt.y, mistRx);
           mistGrad.addColorStop(0, isLightTheme ? 'rgba(92, 68, 52, 0.16)' : 'rgba(16, 10, 22, 0.36)');
@@ -9265,19 +10628,92 @@
 
       // Drawn AFTER drawBoxTo(active) so lock-on rims & Arch sage glows are NEVER occluded by the active slab
       function drawActiveOverlayGuides(active, below, lift) {
+        const cfg = getActiveRunConfig();
         const isX = active.axis === 'x';
         const delta = Math.abs((isX ? active.x : active.z) - (isX ? below.x : below.z));
         const prevSize = isX ? below.w : below.d;
-        const isRush = MODES[modeKey].rushSeconds > 0;
+        const isRush = cfg.rushSeconds > 0;
         const pThresh = computePerfectThreshold(prevSize, active.speed, active.kind);
         const overhangRatio = delta / Math.max(1, prevSize);
         const isSpecialFruit = isRush && (active.kind === 'fiesta' || active.kind === 'freeze');
         const locked = delta <= pThresh || (isSpecialFruit && overhangRatio <= 0.16);
         const archMin = active.isFirstEverArch ? 0.10 : ARCH_MIN_OVERHANG;
         const inArchZone = active.kind === 'arch' && !locked && overhangRatio >= archMin && overhangRatio <= getArchMaxOverhang(active.level);
+        const maxW = runBaseW();
+        const maxD = runBaseD();
 
         const ySeam = below.y + SLAB_HEIGHT + 0.6;
-        if (locked) {
+
+        // Twilight Mist (Blueprint VI — Missing Sensory Cue × Moment): 3 soft drifting cloud wisps veiling the center seam
+        if (cfg.mistCue && state.phase === 'playing') {
+          const midPt = project(below.x, ySeam + SLAB_HEIGHT * 0.45, below.z);
+          const rx = Math.max(below.w, below.d) * 0.56 * state.zoom;
+          const ry = rx * 0.44;
+          const tMist = prefersReducedMotion() ? 0 : state.time;
+          const puffs = [
+            { dx: Math.sin(tMist * 0.85) * 10 - rx * 0.28, dy: -ry * 0.14, sx: 0.92, sy: 0.85, a: 0.62 },
+            { dx: Math.cos(tMist * 0.72 + 1.1) * 9 + rx * 0.26, dy: ry * 0.12, sx: 0.88, sy: 0.82, a: 0.56 },
+            { dx: Math.sin(tMist * 1.05 + 2.3) * 7, dy: 0, sx: 1.08, sy: 0.92, a: 0.68 }
+          ];
+          const rgb = isLightTheme ? '252, 246, 236' : '216, 212, 238';
+          ctx.save();
+          for (const pf of puffs) {
+            const cx = midPt.x + pf.dx;
+            const cy = midPt.y + pf.dy;
+            const pr = rx * pf.sx;
+            const grad = ctx.createRadialGradient(cx, cy, pr * 0.08, cx, cy, pr);
+            grad.addColorStop(0, `rgba(${rgb}, ${pf.a.toFixed(2)})`);
+            grad.addColorStop(0.55, `rgba(${rgb}, ${(pf.a * 0.44).toFixed(2)})`);
+            grad.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, pr, ry * pf.sy, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Subtle Harmonic Center-Crossing Ripple (brighter on Twilight Mist)
+        if (state.centerRipple > 0.02 && !prefersReducedMotion()) {
+          const ripPt = project(below.x, ySeam + SLAB_HEIGHT * 0.55, below.z);
+          const prog = 1 - state.centerRipple;
+          const rBase = Math.max(below.w, below.d) * (cfg.mistCue ? 0.55 : 0.38) * state.zoom;
+          const rad = rBase * (0.35 + prog * 0.95);
+          const alpha = state.centerRipple * (cfg.mistCue ? 0.62 : 0.24);
+          ctx.save();
+          ctx.strokeStyle = isLightTheme
+            ? `rgba(186, 108, 28, ${alpha.toFixed(3)})`
+            : `rgba(255, 226, 142, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = cfg.mistCue ? 2.4 : 1.5;
+          ctx.beginPath();
+          ctx.ellipse(ripPt.x, ripPt.y, rad, rad * 0.52, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Breath Focus (Hold-to-Brace Gesture): crisp golden breathing outline around active slab while slowing
+        if (state.focusBracing && state.focusCharge > 0) {
+          const hw = active.w * 0.5 + 3;
+          const hd = active.d * 0.5 + 3;
+          const ay = active.y + lift + SLAB_HEIGHT;
+          const f1 = project(active.x - hw, ay, active.z - hd);
+          const f2 = project(active.x + hw, ay, active.z - hd);
+          const f3 = project(active.x + hw, ay, active.z + hd);
+          const f4 = project(active.x - hw, ay, active.z + hd);
+          const breath = prefersReducedMotion() ? 0.78 : (0.64 + 0.24 * Math.sin(state.time * 5.2));
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(f1.x, f1.y); ctx.lineTo(f2.x, f2.y); ctx.lineTo(f3.x, f3.y); ctx.lineTo(f4.x, f4.y);
+          ctx.closePath();
+          ctx.strokeStyle = isLightTheme
+            ? `rgba(186, 114, 24, ${breath.toFixed(3)})`
+            : `rgba(255, 226, 138, ${breath.toFixed(3)})`;
+          ctx.lineWidth = Math.max(2.0, 2.5 * state.zoom);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (locked && !cfg.mistCue) {
           const hw = below.w * 0.5;
           const hd = below.d * 0.5;
           const tL = project(below.x - hw, ySeam, below.z + hd);
@@ -9300,10 +10736,10 @@
           ctx.lineWidth = Math.max(2.0, 2.5 * state.zoom);
           ctx.stroke();
 
-          if (active.kind === 'keystone' && (below.w < BASE_SIZE || below.d < BASE_SIZE)) {
+          if (active.kind === 'keystone' && (below.w < maxW || below.d < maxD)) {
             const kGain = isRush ? 22 : 18;
-            const ew = Math.min(BASE_SIZE, below.w + kGain) * 0.5;
-            const ed = Math.min(BASE_SIZE, below.d + kGain) * 0.5;
+            const ew = Math.min(maxW, below.w + kGain) * 0.5;
+            const ed = Math.min(maxD, below.d + kGain) * 0.5;
             const g1 = project(below.x - ew, ySeam, below.z - ed);
             const g2 = project(below.x + ew, ySeam, below.z - ed);
             const g3 = project(below.x + ew, ySeam, below.z + ed);
@@ -9667,22 +11103,31 @@
           ctx.restore();
         }
 
-        // Restrained single-elliptical atmosphere tint ONLY in Rush 25 (zero screen flash in Monument/Zen!)
-        const isRushMode = MODES[modeKey].rushSeconds > 0;
-        if (isRushMode && state.phase === 'playing') {
-          if (state.buzzerActive) {
-            drawSoftVignette('242, 168, 66', 0.095);
-          } else if (state.solarFever) {
-            // Dual Gold + Aegean vignette strictly capped <= 0.11 total alpha
-            const sAlpha = prefersReducedMotion() ? 0.055 : (0.048 + 0.012 * Math.sin(state.time * 1.6));
-            drawSoftVignette('248, 186, 62', sAlpha);
-            drawSoftVignette('78, 212, 236', sAlpha * 0.82);
-          } else if (state.freezeLeft > 0) {
-            const fAlpha = prefersReducedMotion() ? 0.09 : (0.075 + 0.02 * Math.sin(state.time * 1.4));
-            drawSoftVignette('78, 212, 236', fAlpha);
-          } else if (state.frenzyLeft > 0) {
-            const fAlpha = prefersReducedMotion() ? 0.09 : (0.075 + 0.02 * Math.sin(state.time * 1.5));
-            drawSoftVignette('248, 134, 62', fAlpha);
+        // Restrained single-elliptical atmosphere tint (Rush 25 + Narrow-Ledge Tension Breath + Sirocco Wind)
+        const effCfg = getActiveRunConfig();
+        const isRushMode = effCfg.rushSeconds > 0;
+        if (state.phase === 'playing') {
+          if (isRushMode) {
+            if (state.buzzerActive) {
+              drawSoftVignette('242, 168, 66', 0.095);
+            } else if (state.solarFever) {
+              const sAlpha = prefersReducedMotion() ? 0.055 : (0.048 + 0.012 * Math.sin(state.time * 1.6));
+              drawSoftVignette('248, 186, 62', sAlpha);
+              drawSoftVignette('78, 212, 236', sAlpha * 0.82);
+            } else if (state.freezeLeft > 0) {
+              const fAlpha = prefersReducedMotion() ? 0.09 : (0.075 + 0.02 * Math.sin(state.time * 1.4));
+              drawSoftVignette('78, 212, 236', fAlpha);
+            } else if (state.frenzyLeft > 0) {
+              const fAlpha = prefersReducedMotion() ? 0.09 : (0.075 + 0.02 * Math.sin(state.time * 1.5));
+              drawSoftVignette('248, 134, 62', fAlpha);
+            }
+          } else if (state.tension > 0.08 && modeKey !== 'zen') {
+            // Emotion-in-Controls (Uncertainty): subtle warm edge breath when ledge is narrow or on final 2 stories of a goal
+            const breath = prefersReducedMotion() ? 0.8 : (0.72 + 0.28 * Math.sin(state.time * 2.2));
+            drawSoftVignette(isLightTheme ? '168, 92, 42' : '242, 176, 86', state.tension * 0.085 * breath);
+          }
+          if (state.focusBracing && state.focusCharge > 0) {
+            drawSoftVignette(isLightTheme ? '184, 122, 34' : '247, 213, 126', 0.065);
           }
           if (state.edgePulse > 0.01) {
             drawSoftVignette(isLightTheme ? '176, 84, 34' : '247, 213, 126', state.edgePulse * 0.095);
@@ -9690,11 +11135,31 @@
           if (state.whiffPulse > 0.01) {
             drawSoftVignette(isLightTheme ? '196, 55, 44' : '236, 86, 70', state.whiffPulse * 0.16);
           }
+          // Subtle Mediterranean Sirocco breeze streaks on Sirocco Sprint
+          if (effCfg.speedWaveAmp > 0 && !prefersReducedMotion()) {
+            const gust = 0.5 + 0.5 * Math.sin(state.time * 2.4);
+            ctx.save();
+            ctx.strokeStyle = isLightTheme
+              ? `rgba(186, 114, 42, ${(0.07 + gust * 0.09).toFixed(3)})`
+              : `rgba(255, 224, 152, ${(0.06 + gust * 0.08).toFixed(3)})`;
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 4; i++) {
+              const sx = ((state.time * (190 + i * 35) + i * 117) % (viewW + 140)) - 70;
+              const sy = viewH * (0.24 + i * 0.14) + Math.sin(state.time * 1.8 + i) * 8;
+              const len = 34 + gust * 38;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.lineTo(sx + len, sy - 6);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
         }
       }
 
       function drawHotDropGlint(active, lift) {
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         if (!cfg.hotDrop || active.bounces > 0) return;
         const isRush = cfg.rushSeconds > 0;
         const solar = isRush && state.solarFever;
@@ -9913,8 +11378,9 @@
       // ============================================================
       function update(dt) {
         state.time += dt;
-        const cfg = MODES[modeKey];
+        const cfg = getActiveRunConfig();
         const isRush = cfg.rushSeconds > 0;
+        const isSprint = modeKey === 'timeattack';
         const reduced = prefersReducedMotion();
 
         // Smooth 140ms live score count-up roll on multi-point drops
@@ -10156,10 +11622,54 @@
           }
         }
 
+        if (state.centerRipple > 0) {
+          state.centerRipple = Math.max(0, state.centerRipple - dt * 3.8);
+        }
+
+        // Narrow-Ledge Tension Breath (Uncertainty): smoothly rise when ledge is narrow or on final 2 stories of a goal
+        if (state.phase === 'playing' && state.tower.length > 0) {
+          const top = state.tower[state.tower.length - 1];
+          const minDim = Math.min(top.w, top.d);
+          let targetT = minDim <= 84 ? clamp((84 - minDim) / 52, 0, 1) : 0;
+          if (cfg.targetStories > 0 && state.stories >= cfg.targetStories - 2) {
+            targetT = Math.max(targetT, 0.72);
+          }
+          state.tension = lerp(state.tension, targetT, 1 - Math.exp(-4.5 * dt));
+        } else {
+          state.tension = lerp(state.tension, 0, 1 - Math.exp(-6.0 * dt));
+        }
+
+        // Time Attack Stopwatch & Timed Blueprint Countdown (both start on first drop)
+        if (state.phase === 'playing' && (isSprint || (cfg.isLevel && cfg.timeLimit > 0)) && !inHitstop && !state.rushResumeHold && !state.sprintAwaitFirstDrop && !state.pendingGameOverTimer) {
+          state.sprintElapsed += dt;
+          updateSprintUI();
+          if (cfg.isLevel && cfg.timeLimit > 0 && state.sprintElapsed >= cfg.timeLimit) {
+            state.levelWon = false;
+            state.levelFailReason = `Time expired (${cfg.timeLimit.toFixed(0)}s limit)`;
+            state.active = null;
+            state.focusBracing = false;
+            triggerGameOver(true);
+            return;
+          }
+        }
+
+        // Breath Focus (Hold-to-Brace Gesture) charge & drain
+        if (state.phase === 'playing' && cfg.holdBrace && !inHitstop && !state.rushResumeHold) {
+          if (state.focusBracing && state.focusCharge > 0) {
+            state.focusCharge = Math.max(0, state.focusCharge - dt / 0.85);
+            if (state.focusCharge <= 0) {
+              state.focusBracing = false;
+            }
+          } else if (!state.focusBracing && state.focusCharge < 1) {
+            state.focusCharge = Math.min(1, state.focusCharge + dt * 0.06);
+          }
+          updateFocusBraceUI();
+        }
+
         if (state.phase === 'playing' && state.active && !inHitstop && !state.rushResumeHold) {
           const a = state.active;
           const prevLift = Math.pow(clamp(a.dropAnim, 0, 1), 2.2) * (isRush ? 7 : 14);
-          if (isRush && !reduced) {
+          if ((isRush || isSprint) && !reduced) {
             a.trail.push({ x: a.x, y: a.y + prevLift, z: a.z });
             if (a.trail.length > 3) a.trail.shift();
           }
@@ -10167,6 +11677,7 @@
 
           const isX = a.axis === 'x';
           let pos = isX ? a.x : a.z;
+          const prevPos = pos;
           const mid = (a.minPos + a.maxPos) * 0.5;
           const halfRange = Math.max(1, (a.maxPos - a.minPos) * 0.5);
           const normDist = clamp(Math.abs(pos - mid) / halfRange, 0, 1);
@@ -10174,26 +11685,40 @@
           let railMult = 1.0;
           if (normDist > 0.72) {
             const apron = (normDist - 0.72) / 0.28;
-            railMult = 1 - (isRush ? 0.14 : 0.32) * (0.5 - 0.5 * Math.cos(apron * Math.PI));
+            railMult = 1 - ((isRush || isSprint) ? 0.14 : 0.32) * (0.5 - 0.5 * Math.cos(apron * Math.PI));
           }
           let speedMult = 1.0;
           if (state.buzzerActive) {
             speedMult = 0.72;
           } else if (isRush && state.freezeLeft > 0) {
             speedMult = state.freezeLeft < 0.45 ? lerp(1.0, 0.76, state.freezeLeft / 0.45) : 0.76;
+          } else if (state.focusBracing && state.focusCharge > 0) {
+            speedMult = 0.58;
+          }
+          if (cfg.speedWaveAmp > 0) {
+            speedMult *= 1 + cfg.speedWaveAmp * Math.sin(state.time * 2.4);
           }
           pos += a.dir * a.speed * railMult * speedMult * state.resumeRamp * dt;
+
+          // Harmonic Center-Crossing Heartbeat (Missing Sensory Cue × Moment)
+          const prevDeltaC = prevPos - mid;
+          const nextDeltaC = pos - mid;
+          if ((prevDeltaC < 0 && nextDeltaC >= 0) || (prevDeltaC > 0 && nextDeltaC <= 0)) {
+            state.centerRipple = 1;
+            sound.playCenterPulse(Boolean(cfg.mistCue), a.level);
+            if (cfg.mistCue) haptic(4);
+          }
 
           let bouncedNow = false;
           if (pos > a.maxPos) {
             pos = 2 * a.maxPos - pos;
             a.dir = -1;
-            if (!state.rushAwaitFirstDrop) a.bounces += 1;
+            if (!state.rushAwaitFirstDrop && !state.sprintAwaitFirstDrop) a.bounces += 1;
             bouncedNow = true;
           } else if (pos < a.minPos) {
             pos = 2 * a.minPos - pos;
             a.dir = 1;
-            if (!state.rushAwaitFirstDrop) a.bounces += 1;
+            if (!state.rushAwaitFirstDrop && !state.sprintAwaitFirstDrop) a.bounces += 1;
             bouncedNow = true;
           }
 
@@ -10304,12 +11829,13 @@
         if (e.target.closest('button, header, [data-no-drop]')) return;
 
         e.preventDefault();
+        const modalsClosed = overlayGuide.classList.contains('hidden') && (!overlayLevels || overlayLevels.classList.contains('hidden'));
         if (state.phase === 'playing') {
           const rect = shell.getBoundingClientRect();
           dropSlab({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-        } else if (state.phase === 'menu' && overlayGuide.classList.contains('hidden')) {
+        } else if (state.phase === 'menu' && modalsClosed) {
           startGame();
-        } else if (state.phase === 'gameover' && overlayGuide.classList.contains('hidden') && performance.now() - state.gameOverWallMs >= SKY_REBUILD_LOCK_MS) {
+        } else if (state.phase === 'gameover' && modalsClosed && performance.now() - state.gameOverWallMs >= SKY_REBUILD_LOCK_MS) {
           startGame();
         }
       });
@@ -10401,6 +11927,90 @@
         if (performance.now() - state.gameOverWallMs < GAMEOVER_LOCK_MS) return;
         startGame();
       });
+      if (btnNextLevel) {
+        btnNextLevel.addEventListener('click', () => {
+          if (performance.now() - state.gameOverWallMs < GAMEOVER_LOCK_MS) return;
+          if (activeLevelIdx + 1 < BLUEPRINT_LEVELS.length) {
+            sound.playUiConfirm();
+            haptic(8);
+            startBlueprintLevel(activeLevelIdx + 1);
+          }
+        });
+      }
+      if (btnOpenLevels) {
+        btnOpenLevels.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const fromPointer = e.detail > 0;
+          if (fromPointer) btnOpenLevels.blur();
+          sound.playUiTick();
+          haptic(6);
+          setLevelsOpen(true, fromPointer);
+        });
+      }
+      if (btnLevelsX) {
+        btnLevelsX.addEventListener('click', () => {
+          sound.playUiTick();
+          haptic(5);
+          setLevelsOpen(false);
+        });
+      }
+      if (btnLevelsClose) {
+        btnLevelsClose.addEventListener('click', () => {
+          sound.playUiTick();
+          haptic(5);
+          setLevelsOpen(false);
+        });
+      }
+      if (overlayLevels) {
+        overlayLevels.addEventListener('click', (e) => {
+          if (e.target === overlayLevels) {
+            sound.playUiTick();
+            setLevelsOpen(false);
+          }
+        });
+      }
+      if (blueprintGrid) {
+        blueprintGrid.addEventListener('click', (e) => {
+          const card = e.target && e.target.closest && e.target.closest('.blueprint-card[data-level-idx]');
+          if (!card) return;
+          const idx = parseInt(card.dataset.levelIdx, 10);
+          if (!Number.isFinite(idx)) return;
+          sound.playUiConfirm();
+          haptic(8);
+          startBlueprintLevel(idx);
+        });
+      }
+      function setFocusBracing(active) {
+        const cfg = getActiveRunConfig();
+        if (active) {
+          if (state.phase !== 'playing' || !cfg.holdBrace || state.focusCharge <= 0.04) return;
+          if (!state.focusBracing) {
+            state.focusBracing = true;
+            sound.playFocusInhale();
+            haptic(4);
+            updateFocusBraceUI();
+          }
+        } else if (state.focusBracing) {
+          state.focusBracing = false;
+          updateFocusBraceUI();
+        }
+      }
+      if (btnFocusBrace) {
+        btnFocusBrace.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (btnFocusBrace.setPointerCapture) {
+            try { btnFocusBrace.setPointerCapture(e.pointerId); } catch {}
+          }
+          setFocusBracing(true);
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => {
+          btnFocusBrace.addEventListener(ev, (e) => {
+            e.stopPropagation();
+            setFocusBracing(false);
+          });
+        });
+      }
       if (btnTryRush) {
         btnTryRush.addEventListener('click', () => {
           if (performance.now() - state.gameOverWallMs < GAMEOVER_LOCK_MS) return;
@@ -10513,8 +12123,9 @@
       const topHeaderEl = document.querySelector('.top-header');
       function syncModalInert() {
         const guideOpen = overlayGuide && !overlayGuide.classList.contains('hidden');
+        const levelsOpen = overlayLevels && !overlayLevels.classList.contains('hidden');
         const pauseOpen = overlayPause && !overlayPause.classList.contains('hidden');
-        const modalOpen = Boolean(guideOpen || pauseOpen);
+        const modalOpen = Boolean(guideOpen || levelsOpen || pauseOpen);
         const bgEls = [canvas, topHeaderEl, liveScoreWrap, overlayStart, overlayGameOver];
         bgEls.forEach((el) => {
           if (!el) return;
@@ -10741,6 +12352,7 @@
           laurelMeta = loadLaurelMeta();
           styleMeta = loadStyleMeta();
           skylineHistory = loadSkyline();
+          blueprintProgress = loadBlueprintProgress();
           userPrefs = loadUserPrefs();
           previewStyleId = null;
           monumentZen = false;
@@ -10956,6 +12568,13 @@
 
       window.addEventListener('keydown', (e) => {
         lastInputWasKeyboard = true;
+        if (overlayLevels && !overlayLevels.classList.contains('hidden')) {
+          if (trapModalTab(overlayLevels, e)) return;
+          if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            setLevelsOpen(false);
+          }
+          return;
+        }
         if (!overlayGuide.classList.contains('hidden')) {
           if (trapModalTab(overlayGuide, e)) return;
           if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -10970,6 +12589,10 @@
         }
         if (!overlayPause.classList.contains('hidden')) {
           if (trapModalTab(overlayPause, e)) return;
+        }
+        if (e.key === 'Shift' && !e.repeat && state.phase === 'playing') {
+          setFocusBracing(true);
+          return;
         }
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
@@ -11004,6 +12627,13 @@
           sound.toggleMute();
           updateSoundUI();
         }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'Shift') setFocusBracing(false);
+      });
+      window.addEventListener('blur', () => {
+        setFocusBracing(false);
       });
 
       let lastVisibleDateKey = getDateKey();

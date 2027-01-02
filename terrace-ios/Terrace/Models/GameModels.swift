@@ -5,6 +5,8 @@ enum GameMode: String, CaseIterable, Identifiable, Codable {
     case monument
     case daily
     case rush
+    case timeattack
+    case level
     case pure
     case zen
 
@@ -12,125 +14,145 @@ enum GameMode: String, CaseIterable, Identifiable, Codable {
 
     var label: String {
         switch self {
-        case .monument: return "Monument"
-        case .daily:    return "Daily"
-        case .rush:     return "Rush 25"
-        case .pure:     return "Pure"
-        case .zen:      return "Zen"
+        case .monument:   return "Monument"
+        case .daily:      return "Daily"
+        case .rush:       return "Rush 25"
+        case .timeattack: return "Sprint"
+        case .level:      return "Blueprint"
+        case .pure:       return "Pure"
+        case .zen:        return "Zen"
         }
     }
 
     var ctaLabel: String {
         switch self {
-        case .monument: return "Build"
-        case .daily:    return "Play Daily"
-        case .rush:     return "Start Rush"
-        case .pure:     return "Play Pure"
-        case .zen:      return "Enter Zen"
+        case .monument:   return "Build"
+        case .daily:      return "Play Daily"
+        case .rush:       return "Start Rush"
+        case .timeattack: return "Start Sprint"
+        case .level:      return "Build Level"
+        case .pure:       return "Play Pure"
+        case .zen:        return "Enter Zen"
         }
     }
 
     var symbolName: String {
         switch self {
-        case .monument: return "building.columns.fill"
-        case .daily:    return "sun.max.fill"
-        case .rush:     return "hourglass"
-        case .pure:     return "scope"
-        case .zen:      return "leaf.circle.fill"
+        case .monument:   return "building.columns.fill"
+        case .daily:      return "sun.max.fill"
+        case .rush:       return "hourglass"
+        case .timeattack: return "stopwatch.fill"
+        case .level:      return "square.grid.2x2.fill"
+        case .pure:       return "scope"
+        case .zen:        return "leaf.circle.fill"
         }
     }
 
     var subtitle: String {
         switch self {
-        case .monument: return "Tap to stack, overhang pale arches for balconies"
-        case .daily:    return "Today’s shared tower, same for everyone"
-        case .rush:     return "25s sprint with ×3 Frenzy & Time Freeze"
-        case .pure:     return "Precision stacking with rising Perfect streaks"
-        case .zen:      return "No-fail calm flow, pause anytime to save"
+        case .monument:   return "Tap to stack, overhang pale arches for balconies"
+        case .daily:      return "Today’s shared tower, same for everyone"
+        case .rush:       return "25s sprint with ×3 Frenzy & Time Freeze"
+        case .timeattack: return "Race 20 stories on the clock — Keystones trim −0.15s"
+        case .level:      return "Handcrafted architectural courtyard challenges"
+        case .pure:       return "Precision stacking with rising Perfect streaks"
+        case .zen:        return "No-fail calm flow, pause anytime to save"
         }
     }
 
     var baseSpeed: CGFloat {
         switch self {
-        case .monument: return 166
-        case .daily:    return 162
-        case .rush:     return 290
-        case .pure:     return 164
-        case .zen:      return 124
+        case .monument:   return 166
+        case .daily:      return 162
+        case .rush:       return 290
+        case .timeattack: return 226
+        case .level:      return 164
+        case .pure:       return 164
+        case .zen:        return 124
         }
     }
 
     var maxSpeed: CGFloat {
         switch self {
-        case .monument: return 306
-        case .daily:    return 308
-        case .rush:     return 455
-        case .pure:     return 325
-        case .zen:      return 174
+        case .monument:   return 306
+        case .daily:      return 308
+        case .rush:       return 455
+        case .timeattack: return 395
+        case .level:      return 290
+        case .pure:       return 325
+        case .zen:        return 174
         }
     }
 
     var tau: CGFloat {
         switch self {
-        case .monument: return 34
-        case .daily:    return 34
-        case .rush:     return 12
-        case .pure:     return 29
-        case .zen:      return 50
+        case .monument:   return 34
+        case .daily:      return 34
+        case .rush:       return 12
+        case .timeattack: return 18
+        case .level:      return 30
+        case .pure:       return 29
+        case .zen:        return 50
         }
     }
 
     var perfectRatio: CGFloat {
         switch self {
-        case .monument, .daily: return 0.052
-        case .rush:             return 0.062
-        case .pure:             return 0.048
-        case .zen:              return 0.072
+        case .monument, .daily, .level: return 0.052
+        case .rush:                     return 0.062
+        case .timeattack:               return 0.058
+        case .pure:                     return 0.048
+        case .zen:                      return 0.072
         }
     }
 
     var perfectSeconds: CGFloat {
         switch self {
-        case .monument, .daily: return 0.032
-        case .rush:             return 0.042
-        case .pure:             return 0.030
-        case .zen:              return 0.044
+        case .monument, .daily, .level: return 0.032
+        case .rush:                     return 0.042
+        case .timeattack:               return 0.036
+        case .pure:                     return 0.030
+        case .zen:                      return 0.044
         }
     }
 
     var expandStreak: Int {
         switch self {
-        case .rush: return 3
-        case .zen:  return 4
-        default:    return 5
+        case .rush:       return 3
+        case .timeattack: return 4
+        case .zen:        return 4
+        default:          return 5
         }
     }
     var expandGain: CGFloat {
         switch self {
-        case .rush: return 16
-        case .pure: return 10
-        default:    return 12
+        case .rush:       return 16
+        case .timeattack: return 14
+        case .pure:       return 10
+        default:          return 12
         }
     }
-    var hasArches: Bool { self != .pure && self != .rush }
+    var hasArches: Bool { self != .pure && self != .rush && self != .timeattack }
     var hasStreakBonus: Bool { self == .pure || self == .rush }
     var hasHotDrop: Bool { self != .zen }
+    var holdBraceEnabled: Bool { self != .rush && self != .timeattack }
     var rushSeconds: Double { self == .rush ? 25 : 0 }
     var overtimeSeconds: Double { self == .rush ? 8 : 0 }
     var minFloor: CGFloat {
         switch self {
-        case .zen:  return 42
-        case .rush: return 24
-        default:    return 7
+        case .zen:        return 42
+        case .rush:       return 24
+        case .timeattack: return 14
+        default:          return 7
         }
     }
 
     var leaderboardID: String? {
-        guard self != .zen else { return nil }
+        guard self != .zen && self != .level else { return nil }
         return "io.github.tafokints.terrace.lb.\(rawValue)"
     }
 
-    static let pillarCases: [GameMode] = [.monument, .daily, .rush]
+    static let pillarCases: [GameMode] = [.monument, .daily, .rush, .timeattack]
 }
 
 enum GamePhase {
@@ -357,11 +379,287 @@ struct RushMedal: Equatable {
     }
 }
 
+struct SprintSplit: Codable, Equatable, Identifiable {
+    let story: Int
+    let time: Double
+    var id: Int { story }
+}
+
+struct TimeAttackMedal: Equatable {
+    let maxSeconds: Double
+    let name: String
+    let short: String
+    let rank: Int
+
+    static let all: [TimeAttackMedal] = [
+        TimeAttackMedal(maxSeconds: 12.5, name: "Cypress Crown", short: "Crown", rank: 4),
+        TimeAttackMedal(maxSeconds: 15.0, name: "Gold Laurel", short: "Gold", rank: 3),
+        TimeAttackMedal(maxSeconds: 19.0, name: "Silver Laurel", short: "Silver", rank: 2),
+        TimeAttackMedal(maxSeconds: 25.0, name: "Bronze Laurel", short: "Bronze", rank: 1),
+        TimeAttackMedal(maxSeconds: .infinity, name: "Terracotta", short: "", rank: 0)
+    ]
+
+    static func evaluate(seconds: Double) -> TimeAttackMedal {
+        all.first(where: { seconds <= $0.maxSeconds }) ?? all.last!
+    }
+
+    static func nextFaster(than seconds: Double) -> TimeAttackMedal? {
+        let faster = all.filter { $0.maxSeconds < seconds }
+        return faster.last
+    }
+}
+
+struct BlueprintProgressRecord: Codable, Equatable {
+    var stars: Int
+    var bestTime: Double
+}
+
+struct BlueprintLevel: Identifiable, Equatable {
+    let id: String
+    let num: String
+    let name: String
+    let desc: String
+    let baseW: CGFloat
+    let baseD: CGFloat
+    let baseSpeed: CGFloat
+    let maxSpeed: CGFloat
+    let tau: CGFloat
+    let perfectRatio: CGFloat
+    let perfectSeconds: CGFloat
+    let hasArches: Bool
+    let archPeriod: Int
+    let archOffset: Int
+    let hasKeystones: Bool
+    let keystonePeriod: Int
+    let targetStories: Int
+    let targetBalconies: Int
+    let timeLimit: Double
+    let speedWaveAmp: CGFloat
+    let mistCue: Bool
+    let flowMomentum: Bool
+    let skyMood: String?
+    let styleId: String
+    let holdBrace: Bool
+    let star2Hint: String
+    let star3Hint: String
+    let chips: [String]
+
+    func evaluateStars(perfects: Int, balconies: Int, elapsed: Double, minEndDim: CGFloat) -> Int {
+        switch id {
+        case "cloister":      return perfects >= 6 ? 3 : (perfects >= 4 ? 2 : 1)
+        case "venetian":      return minEndDim >= 84 ? 3 : (perfects >= 5 ? 2 : 1)
+        case "loggia":        return perfects >= 7 ? 3 : (perfects >= 5 ? 2 : 1)
+        case "gardens":       return balconies >= 6 ? 3 : (balconies >= 5 ? 2 : 1)
+        case "sirocco":       return elapsed <= 12.0 ? 3 : (elapsed <= 14.5 ? 2 : 1)
+        case "twilight_mist": return perfects >= 7 ? 3 : (perfects >= 5 ? 2 : 1)
+        case "citadel":       return perfects >= 10 ? 3 : (perfects >= 7 ? 2 : 1)
+        case "pantheon":      return perfects >= 12 ? 3 : (perfects >= 9 ? 2 : 1)
+        default:              return 1
+        }
+    }
+
+    static let all: [BlueprintLevel] = [
+        BlueprintLevel(
+            id: "cloister", num: "I", name: "Sunlit Cloister",
+            desc: "Wide travertine foundation & unhurried rhythm.",
+            baseW: 210, baseD: 210, baseSpeed: 146, maxSpeed: 224, tau: 34,
+            perfectRatio: 0.062, perfectSeconds: 0.038,
+            hasArches: true, archPeriod: 5, archOffset: 3, hasKeystones: true, keystonePeriod: 10,
+            targetStories: 10, targetBalconies: 0, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "amalfi", holdBrace: true,
+            star2Hint: "4+ Perfects", star3Hint: "6+ Perfects",
+            chips: ["210×210", "10 Stories"]
+        ),
+        BlueprintLevel(
+            id: "venetian", num: "II", name: "Venetian Spire",
+            desc: "Slender 128×128 column — every drop matters.",
+            baseW: 128, baseD: 128, baseSpeed: 162, maxSpeed: 268, tau: 28,
+            perfectRatio: 0.056, perfectSeconds: 0.034,
+            hasArches: true, archPeriod: 5, archOffset: 4, hasKeystones: true, keystonePeriod: 6,
+            targetStories: 12, targetBalconies: 0, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "santorini", holdBrace: true,
+            star2Hint: "5+ Perfects", star3Hint: "End width ≥ 84",
+            chips: ["128×128", "12 Stories"]
+        ),
+        BlueprintLevel(
+            id: "loggia", num: "III", name: "Asymmetric Loggia",
+            desc: "Rectangular 218×122 palazzo — alternating rhythm.",
+            baseW: 218, baseD: 122, baseSpeed: 168, maxSpeed: 278, tau: 28,
+            perfectRatio: 0.054, perfectSeconds: 0.034,
+            hasArches: true, archPeriod: 4, archOffset: 3, hasKeystones: true, keystonePeriod: 10,
+            targetStories: 12, targetBalconies: 0, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "provence", holdBrace: true,
+            star2Hint: "5+ Perfects", star3Hint: "7+ Perfects",
+            chips: ["218×122", "12 Stories", "Asymmetric"]
+        ),
+        BlueprintLevel(
+            id: "gardens", num: "IV", name: "Hanging Gardens",
+            desc: "Pale arches every 3rd story — grow 4 sky balconies.",
+            baseW: 178, baseD: 178, baseSpeed: 162, maxSpeed: 266, tau: 30,
+            perfectRatio: 0.052, perfectSeconds: 0.032,
+            hasArches: true, archPeriod: 3, archOffset: 2, hasKeystones: true, keystonePeriod: 9,
+            targetStories: 12, targetBalconies: 4, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "kyoto", holdBrace: true,
+            star2Hint: "5+ Balconies", star3Hint: "6+ Balconies",
+            chips: ["178×178", "12F · 4 Balconies", "Arches"]
+        ),
+        BlueprintLevel(
+            id: "sirocco", num: "V", name: "Sirocco Sprint",
+            desc: "Warm sea gusts pulse slab speed — finish under 18s.",
+            baseW: 174, baseD: 174, baseSpeed: 214, maxSpeed: 342, tau: 16,
+            perfectRatio: 0.058, perfectSeconds: 0.036,
+            hasArches: false, archPeriod: 5, archOffset: 3, hasKeystones: true, keystonePeriod: 6,
+            targetStories: 12, targetBalconies: 0, timeLimit: 18.0, speedWaveAmp: 0.16,
+            mistCue: false, flowMomentum: true, skyMood: nil, styleId: "citrus", holdBrace: false,
+            star2Hint: "Under 14.5s", star3Hint: "Under 12.0s",
+            chips: ["174×174", "12F ≤ 18s", "Sirocco Wind"]
+        ),
+        BlueprintLevel(
+            id: "twilight_mist", num: "VI", name: "Twilight Mist",
+            desc: "Clouds veil the center ledge — feel & hear the pulse.",
+            baseW: 166, baseD: 166, baseSpeed: 158, maxSpeed: 254, tau: 30,
+            perfectRatio: 0.058, perfectSeconds: 0.036,
+            hasArches: true, archPeriod: 4, archOffset: 3, hasKeystones: true, keystonePeriod: 8,
+            targetStories: 12, targetBalconies: 0, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: true, flowMomentum: false, skyMood: "dark", styleId: "santorini", holdBrace: true,
+            star2Hint: "5+ Perfects", star3Hint: "7+ Perfects",
+            chips: ["166×166", "12 Stories", "Mist Pulse"]
+        ),
+        BlueprintLevel(
+            id: "citadel", num: "VII", name: "Keystone Citadel",
+            desc: "Razor tolerance — gilded keystones every 5 stories.",
+            baseW: 152, baseD: 152, baseSpeed: 174, maxSpeed: 302, tau: 24,
+            perfectRatio: 0.044, perfectSeconds: 0.028,
+            hasArches: false, archPeriod: 5, archOffset: 3, hasKeystones: true, keystonePeriod: 5,
+            targetStories: 15, targetBalconies: 0, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "marrakech", holdBrace: true,
+            star2Hint: "7+ Perfects", star3Hint: "10+ Perfects",
+            chips: ["152×152", "15 Stories", "Tight Window"]
+        ),
+        BlueprintLevel(
+            id: "pantheon", num: "VIII", name: "Grand Pantheon",
+            desc: "Narrow travertine mastery climb to The Belltower.",
+            baseW: 138, baseD: 138, baseSpeed: 184, maxSpeed: 334, tau: 22,
+            perfectRatio: 0.048, perfectSeconds: 0.030,
+            hasArches: true, archPeriod: 5, archOffset: 3, hasKeystones: true, keystonePeriod: 10,
+            targetStories: 20, targetBalconies: 2, timeLimit: 0, speedWaveAmp: 0,
+            mistCue: false, flowMomentum: false, skyMood: nil, styleId: "amalfi", holdBrace: true,
+            star2Hint: "9+ Perfects", star3Hint: "12+ Perfects",
+            chips: ["138×138", "20F · 2 Balconies", "Mastery"]
+        )
+    ]
+}
+
+struct RunConfig: Equatable {
+    let mode: GameMode
+    let blueprint: BlueprintLevel?
+    let baseW: CGFloat
+    let baseD: CGFloat
+    let baseSpeed: CGFloat
+    let maxSpeed: CGFloat
+    let tau: CGFloat
+    let perfectRatio: CGFloat
+    let perfectSeconds: CGFloat
+    let expandStreak: Int
+    let expandGain: CGFloat
+    let hasArches: Bool
+    let archPeriod: Int
+    let archOffset: Int
+    let hasKeystones: Bool
+    let keystonePeriod: Int
+    let hasStreakBonus: Bool
+    let hasHotDrop: Bool
+    let rushSeconds: Double
+    let overtimeSeconds: Double
+    let targetStories: Int
+    let targetBalconies: Int
+    let timeLimit: Double
+    let speedWaveAmp: CGFloat
+    let mistCue: Bool
+    let flowMomentum: Bool
+    let holdBrace: Bool
+    let minFloor: CGFloat
+
+    var isLevel: Bool { blueprint != nil }
+    var isSprint: Bool { mode == .timeattack }
+    var label: String {
+        if let bp = blueprint { return "\(bp.num). \(bp.name)" }
+        return mode.label
+    }
+
+    static func resolve(mode: GameMode, blueprintIndex: Int) -> RunConfig {
+        if mode == .level {
+            let idx = max(0, min(BlueprintLevel.all.count - 1, blueprintIndex))
+            let bp = BlueprintLevel.all[idx]
+            return RunConfig(
+                mode: .level,
+                blueprint: bp,
+                baseW: bp.baseW,
+                baseD: bp.baseD,
+                baseSpeed: bp.baseSpeed,
+                maxSpeed: bp.maxSpeed,
+                tau: bp.tau,
+                perfectRatio: bp.perfectRatio,
+                perfectSeconds: bp.perfectSeconds,
+                expandStreak: 5,
+                expandGain: 12,
+                hasArches: bp.hasArches,
+                archPeriod: bp.archPeriod,
+                archOffset: bp.archOffset,
+                hasKeystones: bp.hasKeystones,
+                keystonePeriod: bp.keystonePeriod,
+                hasStreakBonus: false,
+                hasHotDrop: true,
+                rushSeconds: 0,
+                overtimeSeconds: 0,
+                targetStories: bp.targetStories,
+                targetBalconies: bp.targetBalconies,
+                timeLimit: bp.timeLimit,
+                speedWaveAmp: bp.speedWaveAmp,
+                mistCue: bp.mistCue,
+                flowMomentum: bp.flowMomentum,
+                holdBrace: bp.holdBrace,
+                minFloor: 7
+            )
+        }
+        return RunConfig(
+            mode: mode,
+            blueprint: nil,
+            baseW: 180,
+            baseD: 180,
+            baseSpeed: mode.baseSpeed,
+            maxSpeed: mode.maxSpeed,
+            tau: mode.tau,
+            perfectRatio: mode.perfectRatio,
+            perfectSeconds: mode.perfectSeconds,
+            expandStreak: mode.expandStreak,
+            expandGain: mode.expandGain,
+            hasArches: mode.hasArches,
+            archPeriod: 5,
+            archOffset: 3,
+            hasKeystones: true,
+            keystonePeriod: mode == .timeattack ? 8 : 10,
+            hasStreakBonus: mode.hasStreakBonus,
+            hasHotDrop: mode.hasHotDrop,
+            rushSeconds: mode.rushSeconds,
+            overtimeSeconds: mode.overtimeSeconds,
+            targetStories: mode == .timeattack ? 20 : 0,
+            targetBalconies: 0,
+            timeLimit: 0,
+            speedWaveAmp: 0,
+            mistCue: false,
+            flowMomentum: mode == .timeattack,
+            holdBrace: mode.holdBraceEnabled,
+            minFloor: mode.minFloor
+        )
+    }
+}
+
 enum LaurelRank {
     static let names = ["", "Clay Laurel", "Olive Laurel", "Gilded Laurel", "Cypress Laurel"]
 
     static func compute(mode: GameMode, score: Int, cadence: DailyCadenceConfig? = nil) -> Int {
-        if mode == .zen { return 0 }
+        if mode == .zen || mode == .timeattack || mode == .level { return 0 }
         if mode == .rush { return RushMedal.evaluate(score: score).current.rank }
         if mode == .daily {
             let shift = cadence.map { (5 - $0.archPeriod) * 2 } ?? 0

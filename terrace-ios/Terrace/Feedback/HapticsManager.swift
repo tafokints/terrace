@@ -168,6 +168,55 @@ final class HapticsManager {
         ], fallback: softImpact)
     }
 
+    // MARK: - Emotion-in-the-Controls Haptics
+
+    func playWeightedThud(weightRatio: CGFloat) {
+        guard canFireHaptics else { return }
+        let w = Float(min(1.4, max(0.2, weightRatio)))
+        let intensity = min(0.92, max(0.32, 0.35 + w * 0.42))
+        let sharpness = max(0.14, 0.36 - w * 0.14)
+        playTransient(intensity: intensity, sharpness: sharpness, fallback: mediumImpact)
+    }
+
+    func playCenterPulse(isMist: Bool) {
+        guard canFireHaptics else { return }
+        if isMist {
+            playTransient(intensity: 0.44, sharpness: 0.62, fallback: lightImpact)
+        } else {
+            selectionGen.selectionChanged()
+            selectionGen.prepare()
+        }
+    }
+
+    func playFocusInhale() {
+        guard canFireHaptics else { return }
+        playTransient(intensity: 0.38, sharpness: 0.26, fallback: softImpact)
+    }
+
+    func playSplitTick(ahead: Bool) {
+        guard canFireHaptics else { return }
+        if ahead {
+            playPattern([
+                (time: 0.0, intensity: 0.48, sharpness: 0.68),
+                (time: 0.055, intensity: 0.64, sharpness: 0.84)
+            ], fallback: lightImpact)
+        } else {
+            playTransient(intensity: 0.42, sharpness: 0.35, fallback: softImpact)
+        }
+    }
+
+    func playBlueprintVictory(stars: Int) {
+        guard canFireHaptics else { return }
+        var pattern: [(time: TimeInterval, intensity: Float, sharpness: Float)] = [
+            (time: 0.0, intensity: 0.62, sharpness: 0.65),
+            (time: 0.08, intensity: 0.78, sharpness: 0.80)
+        ]
+        if stars >= 2 {
+            pattern.append((time: 0.16, intensity: 0.90, sharpness: 0.92))
+        }
+        playPattern(pattern, fallback: rigidImpact)
+    }
+
     // MARK: - Tactile UI Click Haptics
 
     func playUiTab() {

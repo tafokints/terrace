@@ -394,6 +394,20 @@ final class GameCoordinator: ObservableObject {
     @Published var tallyComplete: Bool = true
     @Published var overtimeLatched: Bool = false
     @Published var isFinishingRun: Bool = false
+    @Published var showLevels: Bool = false
+    @Published var activeBlueprintIndex: Int = 0
+    @Published var sprintElapsed: Double = 0
+    @Published var sprintSplits: [SprintSplit] = []
+    @Published var sprintSplitFlashText: String? = nil
+    @Published var sprintSplitFlashAhead: Bool = true
+    @Published var focusCharge: Double = 1.0
+    @Published var focusBracing: Bool = false
+    @Published var tension: Double = 0
+    @Published var levelWon: Bool = false
+    @Published var levelStars: Int = 0
+    @Published var levelFailReason: String? = nil
+    @Published var sprintCompleted: Bool = false
+    @Published var blueprintProgressVersion: Int = 0
 
     private var marks: [RunMark] = []
     private var lastSyncedScore: Int = 0
@@ -467,6 +481,7 @@ final class GameCoordinator: ObservableObject {
                     } else if self.phase == .gameover {
                         self.refreshPostcardIfGameOver()
                     }
+                    self.blueprintProgressVersion &+= 1
                     self.objectWillChange.send()
                 }
             }
@@ -496,7 +511,29 @@ final class GameCoordinator: ObservableObject {
         UIAccessibility.post(notification: .announcement, argument: text)
     }
 
+    var activeRunConfig: RunConfig {
+        RunConfig.resolve(mode: mode, blueprintIndex: activeBlueprintIndex)
+    }
+
+    var activeBlueprint: BlueprintLevel? {
+        activeRunConfig.blueprint
+    }
+
+    var blueprintStats: (cleared: Int, stars: Int, maxStars: Int) {
+        _ = blueprintProgressVersion
+        let s = PersistenceManager.shared.blueprintStatsSummary()
+        return (s.cleared, s.stars, s.total * 3)
+    }
+
+    var bestSprintTime: Double {
+        _ = blueprintProgressVersion
+        return PersistenceManager.shared.bestTimeAttack
+    }
+
     var preferredColorScheme: ColorScheme? {
+        if phase != .menu, let mood = activeBlueprint?.skyMood, mood == "dark" {
+            return .dark
+        }
         switch themePref {
         case "light": return .light
         case "dark":  return .dark
@@ -816,6 +853,8 @@ final class GameCoordinator: ObservableObject {
         runLaurelRank = 0
         earnedNewLaurel = false
         showGuide = false
+        showLevels = false
+        blueprintProgressVersion &+= 1
         scene.setShapesEnabled(shapesEnabled)
         scene.refreshActiveStyle()
         scene.refreshCloudSkyline()
@@ -911,13 +950,65 @@ final class GameCoordinator: ObservableObject {
         startGame()
     }
 
+    func openLevels() {
+        showGuide = false
+        showLevels = true
+        if !isMuted { CourtyardAudioEngine.shared.playUiTick() }
+        HapticsManager.shared.playUiTick()
+    }
+
+    func closeLevels() {
+        showLevels = false
+        if !isMuted { CourtyardAudioEngine.shared.playUiTick() }
+        HapticsManager.shared.playUiTick()
+    }
+
+    func startBlueprint(index: Int) {
+        let clamped = max(0, min(BlueprintLevel.all.count - 1, index))
+        activeBlueprintIndex = clamped
+        mode = .level
+        cancelTally()
+        whiffFlashWork?.cancel()
+        whiffFlashWork = nil
+        whiffFlash = false
+        showGuide = false
+        showLevels = false
+        previewStyleId = nil
+        IsometricMath.previewStyleId = nil
+        overtimeLatched = false
+        overtimeAnnounced = false
+        buzzerAnnounced = false
+        lastSyncedScore = 0
+        bestPulseFired = false
+        postcardGenSeq += 1
+        postcardImage = nil
+        scene.startBlueprint(index: clamped)
+    }
+
+    func nextBlueprint() {
+        guard activeBlueprintIndex + 1 < BlueprintLevel.all.count else {
+            openLevels()
+            return
+        }
+        startBlueprint(index: activeBlueprintIndex + 1)
+    }
+
+    func setFocusBracing(_ active: Bool) {
+        scene.setFocusBracing(active)
+    }
+
     func startGame() {
+        if mode == .level {
+            startBlueprint(index: activeBlueprintIndex)
+            return
+        }
         cancelTally()
         whiffFlashWork?.cancel()
         whiffFlashWork = nil
         whiffFlash = false
         reconcileMonumentVariant()
         showGuide = false
+        showLevels = false
         previewStyleId = nil
         IsometricMath.previewStyleId = nil
         overtimeLatched = false
@@ -941,6 +1032,7 @@ final class GameCoordinator: ObservableObject {
         whiffFlashWork = nil
         whiffFlash = false
         showGuide = false
+        showLevels = false
         overtimeAnnounced = false
         buzzerAnnounced = false
         lastSyncedScore = snap.score
@@ -995,8 +1087,12 @@ final class GameCoordinator: ObservableObject {
         whiffFlashWork?.cancel()
         whiffFlashWork = nil
         whiffFlash = false
+        if mode == .level {
+            mode = PersistenceManager.shared.selectedMode
+        }
         reconcileMonumentVariant()
         showGuide = false
+        showLevels = false
         overtimeLatched = false
         overtimeAnnounced = false
         buzzerAnnounced = false
@@ -1115,6 +1211,27 @@ final class GameCoordinator: ObservableObject {
     }
 
     func resultCardText() -> String {
+        if mode == .timeattack {
+            let medal = sprintCompleted ? TimeAttackMedal.evaluate(seconds: sprintElapsed).name : "Incomplete (\(stories)/20F)"
+            let timeStr = sprintCompleted ? String(format: "%.2fs", sprintElapsed) : "\(stories)/20F"
+            let splitsStr = sprintSplits.map { String(format: "%dF %.2fs", $0.story, $0.time) }.joined(separator: " · ")
+            var lines = [
+                "TERRACE · Sprint 20F — \(timeStr) (\(medal))",
+                "\(perfects) perfects · \(hotDrops) hot drops"
+            ]
+            if !splitsStr.isEmpty { lines.append(splitsStr) }
+            lines.append("https://tafokints.github.io/terrace/?mode=timeattack")
+            return lines.joined(separator: "\n")
+        }
+        if mode == .level, let bp = activeBlueprint {
+            let starLine = levelWon ? String(repeating: "★", count: levelStars) + String(repeating: "☆", count: max(0, 3 - levelStars)) : "\(stories)/\(bp.targetStories)F"
+            let extra = bp.timeLimit > 0 ? String(format: " · %.2fs", sprintElapsed) : " · \(perfects) perfects"
+            return [
+                "TERRACE · \(bp.num). \(bp.name) — \(starLine)",
+                "\(stories)/\(bp.targetStories) stories\(extra)",
+                "https://tafokints.github.io/terrace/"
+            ].joined(separator: "\n")
+        }
         let dk = scene.currentDailyDateKey
         return ResultCardBuilder.build(
             mode: mode,
@@ -1417,6 +1534,34 @@ final class GameCoordinator: ObservableObject {
             gameOverUnlocked = true
         }
     }
+
+    func syncSprintAndControls(
+        sprintElapsed: Double,
+        sprintSplits: [SprintSplit],
+        sprintSplitFlash: (text: String, ahead: Bool)?,
+        focusCharge: Double,
+        focusBracing: Bool,
+        tension: Double,
+        levelWon: Bool,
+        levelStars: Int,
+        levelFailReason: String?,
+        sprintCompleted: Bool
+    ) {
+        self.sprintElapsed = sprintElapsed
+        self.sprintSplits = sprintSplits
+        self.sprintSplitFlashText = sprintSplitFlash?.text
+        self.sprintSplitFlashAhead = sprintSplitFlash?.ahead ?? true
+        self.focusCharge = focusCharge
+        self.focusBracing = focusBracing
+        self.tension = tension
+        self.levelWon = levelWon
+        self.levelStars = levelStars
+        self.levelFailReason = levelFailReason
+        self.sprintCompleted = sprintCompleted
+        if phase == .gameover || phase == .menu {
+            blueprintProgressVersion &+= 1
+        }
+    }
 }
 
 // MARK: - Main ContentView (Direction 2: Terracotta Stamp & Paper)
@@ -1444,7 +1589,9 @@ struct ContentView: View {
     }
 
     private var menuPennantVisible: Bool {
-        coordinator.phase == .menu && coordinator.mode != .zen && coordinator.displayedBest > 0
+        guard coordinator.phase == .menu else { return false }
+        if coordinator.mode == .timeattack { return coordinator.bestSprintTime > 0 }
+        return coordinator.mode != .zen && coordinator.mode != .level && coordinator.displayedBest > 0
     }
 
     var body: some View {
@@ -1472,12 +1619,30 @@ struct ContentView: View {
                     }
                 }
                 .accessibilityDirectTouch(coordinator.phase == .playing, options: .silentOnTouch)
-                .accessibilityHidden(coordinator.showGuide || coordinator.phase == .paused)
+                .accessibilityHidden(coordinator.showGuide || coordinator.showLevels || coordinator.phase == .paused)
                 .onAppear { coordinator.scene.setLightTheme(colorScheme == .light) }
                 .onChange(of: colorScheme) { _, scheme in
                     coordinator.scene.setLightTheme(scheme == .light)
                     coordinator.refreshPostcardIfGameOver()
                 }
+
+            // Narrow-Ledge Tension Breath — subtle warm edge vignette on slender slabs or final 2 goal stories
+            if coordinator.phase == .playing && coordinator.tension > 0.04 {
+                RadialGradient(
+                    colors: [
+                        .clear,
+                        .clear,
+                        (theme.isLight ? Color(hex: 0x9C441E) : Color(hex: 0xD87638))
+                            .opacity(min(0.28, coordinator.tension * (theme.isLight ? 0.20 : 0.26)))
+                    ],
+                    center: .center,
+                    startRadius: 120,
+                    endRadius: 520
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
 
             // Ultra-gentle top sky edge breath only on Menu
             if coordinator.phase == .menu {
@@ -1497,10 +1662,14 @@ struct ContentView: View {
                 .allowsHitTesting(false)
             }
 
-            // Warm unblurred sepia/dusk veil behind Pause Bookplate or Courtyard Guide (clearer while peeking a locked stone preview!)
+            // Warm unblurred sepia/dusk veil behind Pause Bookplate, Courtyard Guide, or Blueprints Sheet
             if coordinator.phase == .paused {
                 theme.veil
                     .ignoresSafeArea()
+            } else if coordinator.showLevels {
+                theme.veil
+                    .ignoresSafeArea()
+                    .onTapGesture { coordinator.closeLevels() }
             } else if coordinator.showGuide {
                 (coordinator.previewStyleId != nil ? Color.black.opacity(0.06) : theme.veil)
                     .ignoresSafeArea()
@@ -1512,7 +1681,7 @@ struct ContentView: View {
                 let bottomInset = proxy.safeAreaInsets.bottom
                 let isCompactSE = proxy.size.height <= 670
                 let isCompactLandscape = proxy.size.height <= 460 && proxy.size.width >= 500
-                let hideHeaderForModal = coordinator.showGuide || coordinator.phase == .paused
+                let hideHeaderForModal = coordinator.showGuide || coordinator.showLevels || coordinator.phase == .paused
 
                 ZStack(alignment: .top) {
                     // Clean Optically Centered Woodcut TERRACE Wordmark floating freely in open sky
@@ -1550,7 +1719,9 @@ struct ContentView: View {
 
                         Spacer(minLength: hideHeaderForModal ? topInset : 0)
 
-                        if coordinator.showGuide {
+                        if coordinator.showLevels {
+                            levelsCard(bottomInset: bottomInset, isCompactSE: isCompactSE, isCompactLandscape: isCompactLandscape)
+                        } else if coordinator.showGuide {
                             guideCard(bottomInset: bottomInset, isCompactSE: isCompactSE, isCompactLandscape: isCompactLandscape)
                         } else if coordinator.phase == .menu {
                             startBottomZone(bottomInset: bottomInset, isCompactSE: isCompactSE, isCompactLandscape: isCompactLandscape)
@@ -1561,6 +1732,20 @@ struct ContentView: View {
                         }
                     }
                     .ignoresSafeArea(.container, edges: [.top, .bottom])
+
+                    // Hold-to-Brace "Breath Focus" circular button at bottom-left (keeps canvas tap at 0ms!)
+                    if coordinator.phase == .playing && coordinator.activeRunConfig.holdBrace && !coordinator.isFinishingRun {
+                        VStack {
+                            Spacer()
+                            HStack {
+                                focusBraceButton
+                                    .padding(.leading, 18)
+                                    .padding(.bottom, max(20, bottomInset + 14))
+                                Spacer()
+                            }
+                        }
+                        .ignoresSafeArea(.container, edges: [.bottom])
+                    }
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
@@ -1580,18 +1765,23 @@ struct ContentView: View {
                 Task { @MainActor in rootFocused = true }
             }
         }
+        .onChange(of: coordinator.showLevels) { _, showing in
+            if !showing && !showPrivacySheet {
+                Task { @MainActor in rootFocused = true }
+            }
+        }
         .onChange(of: scenePhase) { _, phaseNow in
-            if phaseNow == .active && !showPrivacySheet && !coordinator.showGuide {
+            if phaseNow == .active && !showPrivacySheet && !coordinator.showGuide && !coordinator.showLevels {
                 Task { @MainActor in rootFocused = true }
             }
         }
         .onChange(of: showResetConfirm) { _, showing in
-            if !showing && !showPrivacySheet && !coordinator.showGuide {
+            if !showing && !showPrivacySheet && !coordinator.showGuide && !coordinator.showLevels {
                 Task { @MainActor in rootFocused = true }
             }
         }
         .onChange(of: showSupportAlert) { _, showing in
-            if !showing && !showPrivacySheet && !coordinator.showGuide {
+            if !showing && !showPrivacySheet && !coordinator.showGuide && !coordinator.showLevels {
                 Task { @MainActor in rootFocused = true }
             }
         }
@@ -1611,6 +1801,7 @@ struct ContentView: View {
             guard scenePhase == .active,
                   coordinator.phase == .gameover,
                   !coordinator.showGuide,
+                  !coordinator.showLevels,
                   !showPrivacySheet,
                   !showResetConfirm,
                   !showSupportAlert,
@@ -1619,31 +1810,32 @@ struct ContentView: View {
             requestReview()
         }
         .onKeyPress(.space, phases: .down) { press in
-            guard rootFocused, press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !showPrivacySheet else { return .ignored }
+            guard rootFocused, press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !coordinator.showLevels, !showPrivacySheet else { return .ignored }
             if coordinator.phase == .playing { coordinator.scene.triggerDrop(); return .handled }
             if coordinator.phase == .menu || (coordinator.phase == .gameover && coordinator.gameOverUnlocked) { coordinator.startGame(); return .handled }
             return .ignored
         }
         .onKeyPress(.return, phases: .down) { press in
-            guard rootFocused, press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !showPrivacySheet else { return .ignored }
+            guard rootFocused, press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !coordinator.showLevels, !showPrivacySheet else { return .ignored }
             if coordinator.phase == .playing { coordinator.scene.triggerDrop(); return .handled }
             if coordinator.phase == .menu || (coordinator.phase == .gameover && coordinator.gameOverUnlocked) { coordinator.startGame(); return .handled }
             return .ignored
         }
         .onKeyPress(.downArrow, phases: .down) { press in
-            guard press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !showPrivacySheet else { return .ignored }
+            guard press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !coordinator.showLevels, !showPrivacySheet else { return .ignored }
             if coordinator.phase == .playing { coordinator.scene.triggerDrop(); return .handled }
             return .ignored
         }
         .onKeyPress(.escape, phases: .down) { press in
             guard press.modifiers.intersection([.command, .control, .option]).isEmpty, !showPrivacySheet, !showResetConfirm, !showSupportAlert else { return .ignored }
+            if coordinator.showLevels { coordinator.closeLevels(); return .handled }
             if coordinator.showGuide { coordinator.closeGuide(); return .handled }
             if coordinator.phase == .playing { coordinator.pauseGame(); return .handled }
             if coordinator.phase == .paused { coordinator.resumeGame(); return .handled }
             return .ignored
         }
         .onKeyPress(characters: CharacterSet(charactersIn: "pPrRmM"), phases: .down) { press in
-            guard press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !showPrivacySheet else { return .ignored }
+            guard press.modifiers.intersection([.command, .control, .option]).isEmpty, !coordinator.showGuide, !coordinator.showLevels, !showPrivacySheet else { return .ignored }
             let ch = press.characters.lowercased()
             if ch == "p" {
                 if coordinator.phase == .playing { coordinator.pauseGame(); return .handled }
@@ -1732,16 +1924,22 @@ struct ContentView: View {
         }
     }
 
-    // Hanging Notched Bookmark Pennant (hidden on cold-launch menu, 0-story Run-1 Game Over, Run-1 playing/paused, and Zen) + Theme-Matched Ceramic Discs
+    // Hanging Notched Bookmark Pennant (hidden on cold-launch menu, 0-story Run-1 Game Over, Run-1 playing/paused, Levels, and Zen) + Theme-Matched Ceramic Discs
     private func topHeader(topInset: CGFloat) -> some View {
+        let isSprint = coordinator.mode == .timeattack
+        let isLevel = coordinator.mode == .level
+        let sprintBest = coordinator.bestSprintTime
         let hidePennant = coordinator.mode == .zen
-            || ((coordinator.phase == .menu || coordinator.phase == .gameover) && coordinator.displayedBest == 0)
-            || ((coordinator.phase == .playing || coordinator.phase == .paused) && coordinator.runStartBest == 0)
+            || isLevel
+            || (isSprint && (sprintBest <= 0 || coordinator.phase == .playing))
+            || (!isSprint && ((coordinator.phase == .menu || coordinator.phase == .gameover) && coordinator.displayedBest == 0))
+            || (!isSprint && ((coordinator.phase == .playing || coordinator.phase == .paused) && coordinator.runStartBest == 0))
         let headerTopPad = max(14, topInset + 4)
         let activeDailyKey = coordinator.phase == .menu ? coordinator.scene.activeDailyDateKey : coordinator.scene.currentDailyDateKey
         let isHistoricalDaily = coordinator.mode == .daily && activeDailyKey != DailyRNG.dateKey()
         let pennantTitle = isHistoricalDaily ? "Daily #\(DailyRNG.puzzleNumber(for: activeDailyKey))" : coordinator.mode.label
         let pennantSub = (coordinator.mode == .daily && !isHistoricalDaily) ? "TODAY" : "BEST"
+        let pennantValue = isSprint ? String(format: "%.2fs", sprintBest) : "\(coordinator.displayedBest)"
 
         return HStack(alignment: .top, spacing: 8) {
             if !hidePennant {
@@ -1754,7 +1952,7 @@ struct ContentView: View {
                         .font(TerraceFont.uiBold(9))
                         .tracking(0.8)
                         .foregroundStyle(theme.pennantSub)
-                    Text("\(coordinator.displayedBest)")
+                    Text(pennantValue)
                         .font(TerraceFont.uiBold(13))
                         .monospacedDigit()
                         .foregroundStyle(theme.pennantDotInk)
@@ -1804,7 +2002,7 @@ struct ContentView: View {
                     .accessibilityLabel(theme.isLight ? "Switch to Dusk theme" : "Switch to Morning theme")
                 }
 
-                if gc.isAuthenticated && (coordinator.phase == .menu || coordinator.phase == .gameover) && coordinator.mode != .zen {
+                if gc.isAuthenticated && (coordinator.phase == .menu || coordinator.phase == .gameover) && coordinator.mode.leaderboardID != nil {
                     Button {
                         CourtyardAudioEngine.shared.playUiTick()
                         HapticsManager.shared.playUiTick()
@@ -1839,31 +2037,72 @@ struct ContentView: View {
         .padding(.horizontal, 16)
     }
 
-    // Unified Fraunces Live Score + True Notched Rush 25 Paper Ticket
+    // Unified Fraunces Live Score / Sprint Stopwatch / Blueprint Goal + Notched Paper Ticket
     private func liveScoreBanner(isCompactSE: Bool, isCompactLandscape: Bool) -> some View {
-        let scoreView = Text("\(coordinator.score)")
-            .font(TerraceFont.displayBold(isCompactLandscape ? 40 : (isCompactSE ? 48 : 60)))
+        let cfg = coordinator.activeRunConfig
+        let isSprint = cfg.isSprint
+        let isLevel = cfg.isLevel
+        let heroText: String = {
+            if isSprint { return String(format: "%.2fs", max(0, coordinator.sprintElapsed)) }
+            if isLevel && cfg.targetStories > 0 { return "\(coordinator.stories)/\(cfg.targetStories)" }
+            return "\(coordinator.score)"
+        }()
+        let heroFontSize: CGFloat = {
+            if isSprint { return isCompactLandscape ? 36 : (isCompactSE ? 44 : 54) }
+            if isLevel { return isCompactLandscape ? 36 : (isCompactSE ? 44 : 54) }
+            return isCompactLandscape ? 40 : (isCompactSE ? 48 : 60)
+        }()
+        let heroA11y: String = {
+            if isSprint { return String(format: "Sprint time %.2f seconds, story %d of %d", coordinator.sprintElapsed, coordinator.stories, cfg.targetStories) }
+            if isLevel { return "Story \(coordinator.stories) of \(cfg.targetStories)" }
+            return "Score \(coordinator.score)"
+        }()
+        let scoreView = Text(heroText)
+            .font(TerraceFont.displayBold(heroFontSize))
             .monospacedDigit()
             .foregroundStyle(theme.scoreInk)
             .shadow(color: theme.scoreDrop, radius: 0, x: 0, y: 2)
-            .scaleEffect((coordinator.scorePulse && !reduceMotion) ? 1.07 : 1.0)
+            .scaleEffect((coordinator.scorePulse && !reduceMotion && !isSprint) ? 1.07 : 1.0)
             .animation(reduceMotion ? nil : .spring(response: 0.18, dampingFraction: 0.62), value: coordinator.scorePulse)
             .opacity(zenQuiet ? 0.22 : 1.0)
-            .contentTransition(reduceMotion ? .identity : .numericText())
-            .accessibilityLabel("Score \(coordinator.score)")
+            .contentTransition(reduceMotion || isSprint ? .identity : .numericText())
+            .accessibilityLabel(heroA11y)
 
         return VStack(spacing: isCompactLandscape ? 4 : (isCompactSE ? 6 : 8)) {
-            if isCompactLandscape && coordinator.mode.rushSeconds > 0 {
+            if isCompactLandscape && (cfg.rushSeconds > 0 || isSprint || isLevel) {
                 HStack(spacing: 10) {
                     scoreView
-                    rushPaperTicket
+                    if cfg.rushSeconds > 0 {
+                        rushPaperTicket
+                    } else if isSprint {
+                        sprintPaperTicket
+                    } else if isLevel {
+                        blueprintPaperTicket
+                    }
                 }
             } else {
                 scoreView
 
-                if coordinator.mode.rushSeconds > 0 {
+                if cfg.rushSeconds > 0 {
                     rushPaperTicket
+                } else if isSprint {
+                    sprintPaperTicket
+                } else if isLevel {
+                    blueprintPaperTicket
                 }
+            }
+
+            if isSprint, let splitTxt = coordinator.sprintSplitFlashText {
+                Text(splitTxt)
+                    .font(TerraceFont.uiBold(12))
+                    .monospacedDigit()
+                    .foregroundStyle(Color(hex: 0xFFFDF5))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule().fill(coordinator.sprintSplitFlashAhead ? theme.sageBg : theme.vermilionBg)
+                    )
+                    .shadow(color: Color(hex: 0x140C10, a: 0.20), radius: 5, x: 0, y: 2)
             }
 
             if let whisper = coordinator.whisper, !whisper.isEmpty {
@@ -1887,6 +2126,157 @@ struct ContentView: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private var sprintPaperTicket: some View {
+        let cfg = coordinator.activeRunConfig
+        let target = max(1, cfg.targetStories)
+        let frac = max(0, min(1, Double(coordinator.stories) / Double(target)))
+        let pb = coordinator.bestSprintTime
+        let rightText = pb > 0 ? String(format: "PB %.2fs", pb) : "20F RACE"
+        let flowBoost = min(28, coordinator.hotChain * 7)
+
+        return HStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: "stopwatch.fill")
+                    .font(.system(size: 11, weight: .bold))
+                Text("\(coordinator.stories) / \(target)F")
+                    .font(TerraceFont.uiBold(14.5))
+                    .monospacedDigit()
+            }
+            .foregroundStyle(theme.paperInk)
+            .padding(.leading, 15)
+            .padding(.trailing, 12)
+            .padding(.top, 7)
+            .padding(.bottom, 9)
+            .background(theme.paper)
+            .overlay(alignment: .bottomLeading) {
+                Rectangle()
+                    .fill(theme.stampBg)
+                    .frame(height: 3.5)
+                    .scaleEffect(x: max(0.0001, frac), y: 1, anchor: .leading)
+            }
+
+            HStack(spacing: 4) {
+                if flowBoost >= 14 {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(theme.accentText)
+                }
+                Text(flowBoost >= 14 ? "+\(flowBoost)%" : rightText)
+                    .font(TerraceFont.uiBold(12.5))
+                    .monospacedDigit()
+                    .foregroundStyle(flowBoost >= 14 ? theme.accentText : theme.paperInkSoft)
+            }
+            .padding(.leading, 11)
+            .padding(.trailing, 15)
+            .padding(.top, 7)
+            .padding(.bottom, 9)
+            .background(theme.paperMuted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .clipShape(NotchedTicketShape())
+        .background(NotchedTicketShape().fill(theme.paperEdge).offset(y: 2))
+        .shadow(color: Color(hex: 0x140C10, a: 0.22), radius: 7, x: 0, y: 4)
+    }
+
+    private var blueprintPaperTicket: some View {
+        let cfg = coordinator.activeRunConfig
+        let bp = cfg.blueprint
+        let target = max(1, cfg.targetStories)
+        let frac = max(0, min(1, Double(coordinator.stories) / Double(target)))
+        let hasTimer = cfg.timeLimit > 0
+        let remTime = max(0, cfg.timeLimit - coordinator.sprintElapsed)
+        let urgent = hasTimer && remTime <= 4.5
+        let rightText: String = {
+            if hasTimer { return String(format: "%.1fs", remTime) }
+            if cfg.targetBalconies > 0 { return "\(coordinator.balconies)/\(cfg.targetBalconies) Balc" }
+            return "\(Int(cfg.baseW))×\(Int(cfg.baseD))"
+        }()
+
+        return HStack(spacing: 0) {
+            Text(bp.map { "\($0.num) · \($0.name)" } ?? "Blueprint")
+                .font(TerraceFont.uiBold(13))
+                .lineLimit(1)
+                .foregroundStyle(theme.paperInk)
+                .padding(.leading, 15)
+                .padding(.trailing, 12)
+                .padding(.top, 7)
+                .padding(.bottom, 9)
+                .background(theme.paper)
+                .overlay(alignment: .bottomLeading) {
+                    Rectangle()
+                        .fill(theme.sageBg)
+                        .frame(height: 3.5)
+                        .scaleEffect(x: max(0.0001, frac), y: 1, anchor: .leading)
+                }
+
+            Text(rightText)
+                .font(TerraceFont.uiBold(12.5))
+                .monospacedDigit()
+                .foregroundStyle(urgent ? Color(hex: 0xFFFDF5) : theme.paperInkSoft)
+                .padding(.leading, 11)
+                .padding(.trailing, 15)
+                .padding(.top, 7)
+                .padding(.bottom, 9)
+                .background(urgent ? theme.stampBg : theme.paperMuted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .clipShape(NotchedTicketShape())
+        .background(NotchedTicketShape().fill(theme.paperEdge).offset(y: 2))
+        .shadow(color: Color(hex: 0x140C10, a: 0.22), radius: 7, x: 0, y: 4)
+    }
+
+    private var focusBraceButton: some View {
+        let charge = max(0, min(1, coordinator.focusCharge))
+        let bracing = coordinator.focusBracing
+        let depleted = charge <= 0.04
+        return ZStack {
+            Circle()
+                .fill(bracing
+                    ? (theme.isLight ? Color(hex: 0xB85A18) : Color(hex: 0xC86B1E))
+                    : (theme.isLight ? Color(hex: 0xFBF3E2, a: 0.92) : Color(hex: 0x261B23, a: 0.88)))
+                .frame(width: 62, height: 62)
+                .shadow(color: Color(hex: 0x140C10, a: bracing ? 0.34 : 0.22), radius: bracing ? 10 : 6, x: 0, y: 3)
+
+            Circle()
+                .stroke(theme.paperBorder, lineWidth: 3.5)
+                .frame(width: 56, height: 56)
+
+            Circle()
+                .trim(from: 0, to: CGFloat(charge))
+                .stroke(
+                    bracing ? Color(hex: 0xFFE699) : (theme.isLight ? Color(hex: 0xB85A18) : Color(hex: 0xF2B961)),
+                    style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .frame(width: 56, height: 56)
+
+            VStack(spacing: 1) {
+                Image(systemName: "scope")
+                    .font(.system(size: 16, weight: .bold))
+                Text("FOCUS")
+                    .font(TerraceFont.uiBold(8.5))
+                    .tracking(0.6)
+            }
+            .foregroundStyle(bracing ? Color(hex: 0xFFFDF5) : theme.paperInk)
+        }
+        .opacity(depleted && !bracing ? 0.48 : 1.0)
+        .scaleEffect(bracing ? 0.94 : 1.0)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: bracing)
+        .contentShape(Circle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    coordinator.setFocusBracing(true)
+                }
+                .onEnded { _ in
+                    coordinator.setFocusBracing(false)
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Breath Focus, hold to slow slab")
+        .accessibilityValue("\(Int(round(charge * 100))) percent charge")
     }
 
     private var rushPaperTicket: some View {
@@ -2047,14 +2437,22 @@ struct ContentView: View {
             }
             return "same for everyone"
         }()
-        let cueText = coordinator.mode == .daily
-            ? "Daily #\(DailyRNG.puzzleNumber(for: activeDailyDate)) (\(DailyRNG.niceDate(for: activeDailyDate))), \(dailyCueSuffix)"
-            : coordinator.mode.subtitle
+        let sprintBest = coordinator.bestSprintTime
+        let cueText: String = {
+            if coordinator.mode == .daily {
+                return "Daily #\(DailyRNG.puzzleNumber(for: activeDailyDate)) (\(DailyRNG.niceDate(for: activeDailyDate))), \(dailyCueSuffix)"
+            }
+            if coordinator.mode == .timeattack && sprintBest > 0 {
+                return String(format: "20-story speedrun · Best %.2fs", sprintBest)
+            }
+            return coordinator.mode.subtitle
+        }()
         let tabBottomPad = max(isCompactLandscape ? 10 : (isCompactSE ? 14 : 20), bottomInset + 6)
         let dailyPlayed = PersistenceManager.shared.bestScore(for: .daily, dateKey: activeDailyDate) > 0
         let rushUnplayed = PersistenceManager.shared.bestScore(for: .rush) == 0
         let onMonumentPillar = coordinator.mode == .monument || coordinator.mode == .zen || coordinator.mode == .pure
         let hideCueForCompactBanner = isCompactLandscape && (coordinator.isRivalActive || coordinator.isDailyArchiveActive || coordinator.savedRun != nil)
+        let bpSummary = coordinator.blueprintStats
 
         return VStack(spacing: isCompactLandscape ? 5 : (isCompactSE ? 8 : 11)) {
             if coordinator.isRivalActive {
@@ -2165,56 +2563,86 @@ struct ContentView: View {
             }
             .buttonStyle(PaperStampButtonStyle(theme: theme))
 
-            // Fixed-height Zen slot keeps CTA at exact same vertical coordinate across all 3 mode tabs (0pt jump!)
-            Button {
-                coordinator.toggleMonumentZen()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: coordinator.monumentZen ? "leaf.circle.fill" : "leaf.circle")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text(coordinator.monumentZen ? "Calm Zen: On" : "Calm Zen: Off")
-                        .font(TerraceFont.uiSemi(11.5))
+            // Fixed-height secondary pill row (0pt jump across all 4 tabs; Levels centers cleanly on non-Monument tabs)
+            HStack(spacing: 8) {
+                if onMonumentPillar {
+                    Button {
+                        coordinator.toggleMonumentZen()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: coordinator.monumentZen ? "leaf.circle.fill" : "leaf.circle")
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(coordinator.monumentZen ? "Calm Zen: On" : "Calm Zen: Off")
+                                .font(TerraceFont.uiSemi(11.5))
+                        }
+                        .foregroundStyle(coordinator.monumentZen ? Color(hex: 0xFCF7EC) : theme.cueInk)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 8)
+                        .background(
+                            Capsule()
+                                .fill(coordinator.monumentZen
+                                    ? theme.sageBg
+                                    : (theme.isLight ? Color(hex: 0xFBF3E2, a: 0.90) : Color(hex: 0x261B23, a: 0.82)))
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(coordinator.monumentZen ? Color(hex: 0xFCF7EC, a: 0.25) : theme.paperBorder, lineWidth: 1)
+                        )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(coordinator.monumentZen ? "Calm Zen: On" : "Calm Zen: Off")
                 }
-                .foregroundStyle(coordinator.monumentZen ? Color(hex: 0xFCF7EC) : theme.cueInk)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(coordinator.monumentZen
-                            ? theme.sageBg
-                            : (theme.isLight ? Color(hex: 0xFBF3E2, a: 0.88) : Color(hex: 0x261B23, a: 0.80)))
-                )
-                .overlay(
-                    Capsule()
-                        .strokeBorder(coordinator.monumentZen ? Color(hex: 0xFCF7EC, a: 0.25) : theme.paperBorder, lineWidth: 1)
-                )
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .frame(minHeight: 44)
-            .opacity(onMonumentPillar ? 1 : 0)
-            .allowsHitTesting(onMonumentPillar)
-            .disabled(!onMonumentPillar)
-            .accessibilityHidden(!onMonumentPillar)
-            .accessibilityLabel(coordinator.monumentZen ? "Calm Zen: On" : "Calm Zen: Off")
 
-            HStack(alignment: .bottom, spacing: 8) {
+                Button {
+                    coordinator.openLevels()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "map.fill")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(theme.accentText)
+                        Text("Levels (\(bpSummary.cleared)/\(BlueprintLevel.all.count))")
+                            .font(TerraceFont.uiBold(11.5))
+                            .foregroundStyle(theme.cueInk)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(
+                        Capsule()
+                            .fill(theme.isLight ? Color(hex: 0xFBF3E2, a: 0.92) : Color(hex: 0x261B23, a: 0.84))
+                    )
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(theme.accentText.opacity(0.45), lineWidth: 1.2)
+                    )
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Courtyard Blueprints, \(bpSummary.cleared) of \(BlueprintLevel.all.count) cleared")
+            }
+            .frame(minHeight: 44)
+
+            HStack(alignment: .bottom, spacing: 6) {
                 ForEach(GameMode.pillarCases) { m in
                     let active = (m == .monument) ? onMonumentPillar : (coordinator.mode == m)
                     let badgeText: String? = {
                         if m == .daily { return dailyPlayed ? "✓" : "#\(DailyRNG.puzzleNumber(for: activeDailyDate))" }
                         if m == .rush && rushUnplayed { return "25s" }
+                        if m == .timeattack {
+                            return sprintBest > 0 ? String(format: "%.1fs", sprintBest) : "20F"
+                        }
                         return nil
                     }()
-                    let badgeIsDone = m == .daily && dailyPlayed
+                    let badgeIsDone = (m == .daily && dailyPlayed) || (m == .timeattack && sprintBest > 0)
                     let monumentTabTitle: String = coordinator.monumentZen ? "Zen Flow" : (coordinator.monumentPure ? "Pure" : m.label)
                     let monumentTabSymbol: String = coordinator.monumentZen ? GameMode.zen.symbolName : (coordinator.monumentPure ? GameMode.pure.symbolName : m.symbolName)
                     let archShape = UnevenRoundedRectangle(
-                        topLeadingRadius: 28,
+                        topLeadingRadius: 24,
                         bottomLeadingRadius: 0,
                         bottomTrailingRadius: 0,
-                        topTrailingRadius: 28,
+                        topTrailingRadius: 24,
                         style: .continuous
                     )
                     Button {
@@ -2223,28 +2651,28 @@ struct ContentView: View {
                         ZStack(alignment: .topTrailing) {
                             VStack(spacing: 4) {
                                 Image(systemName: m == .monument ? monumentTabSymbol : m.symbolName)
-                                    .font(.system(size: isCompactSE ? 15.5 : 17.5, weight: .bold))
+                                    .font(.system(size: isCompactSE ? 15 : 16.5, weight: .bold))
                                 Text(m == .monument ? monumentTabTitle : m.label)
-                                    .font(active ? TerraceFont.uiBold(12) : TerraceFont.uiSemi(12))
+                                    .font(active ? TerraceFont.uiBold(11.5) : TerraceFont.uiSemi(11.5))
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.82)
+                                    .minimumScaleFactor(0.76)
                             }
                             .foregroundStyle(active ? theme.tabActiveInk : theme.tabInk)
                             .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 4)
                             .padding(.top, active ? (isCompactSE ? 16 : 20) : (isCompactSE ? 15 : 17))
                             .padding(.bottom, tabBottomPad)
                             .frame(minHeight: active ? (isCompactSE ? 76 : 86) + tabBottomPad * 0.35 : (isCompactSE ? 68 : 78) + tabBottomPad * 0.35)
 
                             if let badge = badgeText, !active {
                                 Text(badge)
-                                    .font(TerraceFont.uiBold(8.5))
+                                    .font(TerraceFont.uiBold(8))
                                     .foregroundStyle(badgeIsDone ? Color(hex: 0xFCF7EC) : theme.stampInk)
-                                    .padding(.horizontal, 5)
+                                    .padding(.horizontal, 4.5)
                                     .padding(.vertical, 1.5)
                                     .background(badgeIsDone ? theme.sageBg : theme.stampBg, in: Capsule())
                                     .padding(.top, 5)
-                                    .padding(.trailing, 8)
+                                    .padding(.trailing, 6)
                             }
                         }
                         .background(archShape.fill(active ? theme.tabActiveBg : theme.tabBg))
@@ -2256,10 +2684,151 @@ struct ContentView: View {
                     .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82), value: active)
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(maxWidth: 440)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    // Flush-Docked Courtyard Blueprints Sheet (8 Handcrafted Modular Levels with 1–3 Star Mastery)
+    private func levelsCard(bottomInset: CGFloat, isCompactSE: Bool, isCompactLandscape: Bool) -> some View {
+        let sheetShape = UnevenRoundedRectangle(
+            topLeadingRadius: 22,
+            bottomLeadingRadius: 0,
+            bottomTrailingRadius: 0,
+            topTrailingRadius: 22,
+            style: .continuous
+        )
+        let bpSummary = coordinator.blueprintStats
+        let progressMap = PersistenceManager.shared.blueprintProgress
+
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("Courtyard Blueprints")
+                    .font(TerraceFont.displayBold(isCompactSE ? 21 : 24))
+                    .foregroundStyle(theme.paperInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Text("\(bpSummary.cleared)/\(BlueprintLevel.all.count) · \(bpSummary.stars)/\(bpSummary.maxStars)★")
+                    .font(TerraceFont.uiBold(11))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.accentText)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(theme.paperWell, in: Capsule())
+
+                Button {
+                    coordinator.closeLevels()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(theme.paperInkSoft)
+                        .frame(width: 34, height: 34)
+                        .background(theme.paperWell, in: Circle())
+                        .overlay(Circle().strokeBorder(theme.paperBorder, lineWidth: 1))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(-5)
+                .accessibilityLabel("Close Blueprints")
+            }
+
+            Text("Handcrafted architectural foundations, wind gusts, twilight mist & balcony commissions.")
+                .font(TerraceFont.uiMedium(11.5))
+                .foregroundStyle(theme.paperInkSoft)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 8) {
+                    ForEach(Array(BlueprintLevel.all.enumerated()), id: \.element.id) { idx, bp in
+                        let rec = progressMap[bp.id]
+                        let earnedStars = rec?.stars ?? 0
+                        Button {
+                            coordinator.startBlueprint(index: idx)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(alignment: .center, spacing: 6) {
+                                    Text(bp.num)
+                                        .font(TerraceFont.displayBold(13))
+                                        .foregroundStyle(theme.accentText)
+                                        .frame(width: 28, alignment: .leading)
+                                    Text(bp.name)
+                                        .font(TerraceFont.uiBold(14))
+                                        .foregroundStyle(theme.paperInk)
+                                        .lineLimit(1)
+                                    Spacer()
+                                    HStack(spacing: 2) {
+                                        ForEach(1...3, id: \.self) { starIdx in
+                                            Image(systemName: "star.fill")
+                                                .font(.system(size: 11.5, weight: .bold))
+                                                .foregroundStyle(starIdx <= earnedStars ? Color(hex: 0xD69B2E) : theme.paperInkSoft.opacity(0.22))
+                                        }
+                                    }
+                                }
+
+                                Text(bp.desc)
+                                    .font(TerraceFont.uiMedium(11.5))
+                                    .foregroundStyle(theme.paperInkSoft)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
+
+                                HStack(spacing: 5) {
+                                    ForEach(bp.chips, id: \.self) { chip in
+                                        Text(chip)
+                                            .font(TerraceFont.uiSemi(10))
+                                            .foregroundStyle(theme.paperInk)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(theme.paper, in: Capsule())
+                                            .overlay(Capsule().strokeBorder(theme.paperBorder, lineWidth: 0.8))
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(theme.accentText)
+                                }
+                            }
+                            .padding(11)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(earnedStars > 0 ? theme.paperMuted : theme.paperWell)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(earnedStars >= 3 ? Color(hex: 0xD69B2E, a: 0.55) : theme.paperBorder, lineWidth: earnedStars >= 3 ? 1.4 : 1)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .frame(maxHeight: isCompactLandscape ? 190 : (isCompactSE ? 340 : 440))
+
+            Button("Done") { coordinator.closeLevels() }
+                .buttonStyle(PaperStampButtonStyle(theme: theme, fullWidth: true))
+                .padding(.top, 2)
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.top, isCompactSE ? 15 : 20)
+        .padding(.horizontal, isCompactSE ? 15 : 19)
+        .padding(.bottom, max(isCompactSE ? 16 : 24, bottomInset + 10))
+        .frame(maxWidth: isCompactLandscape ? 540 : 430)
+        .background(sheetShape.fill(theme.paper))
+        .overlay(
+            sheetShape
+                .strokeBorder(theme.paperRule, lineWidth: 1)
+                .padding(.top, 7)
+                .padding(.horizontal, 7)
+        )
+        .overlay(sheetShape.strokeBorder(theme.paperBorder, lineWidth: 1))
+        .shadow(color: Color(hex: 0x120A0E, a: theme.isLight ? 0.16 : 0.38), radius: 18, x: 0, y: -6)
+        .contentShape(Rectangle())
+        .onTapGesture {}
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { coordinator.closeLevels() }
     }
 
     // Flush-Docked 2-Tab Courtyard Folio Stationery Sheet (Scrollable on SE + Styles, Pure, Name, Audio/A11y)
@@ -2738,14 +3307,26 @@ struct ContentView: View {
             topTrailingRadius: 22,
             style: .continuous
         )
-        let isRush = coordinator.mode.rushSeconds > 0
+        let cfg = coordinator.activeRunConfig
+        let isRush = cfg.rushSeconds > 0
+        let isSprint = cfg.isSprint
+        let isLevel = cfg.isLevel
         let minFinishStories = coordinator.mode == .zen ? 1 : 4
-        let pauseStatus: String = isRush
+        let pauseStatus: String = (isRush || isSprint)
             ? "Timed run paused"
-            : (coordinator.scene.lastPauseDidSave ? "Paused, progress saved" : "Paused")
-        let pauseBadge: String = isRush
-            ? "\(coordinator.score) \(coordinator.score == 1 ? "pt" : "pts") / \(coordinator.buzzerActive ? "Final Bell" : String(format: "%.1fs", max(0, coordinator.timeLeft)))"
-            : "\(coordinator.score) \(coordinator.score == 1 ? "pt" : "pts")"
+            : (isLevel ? "Blueprint paused" : (coordinator.scene.lastPauseDidSave ? "Paused, progress saved" : "Paused"))
+        let pauseBadge: String = {
+            if isRush {
+                return "\(coordinator.score) \(coordinator.score == 1 ? "pt" : "pts") / \(coordinator.buzzerActive ? "Final Bell" : String(format: "%.1fs", max(0, coordinator.timeLeft)))"
+            }
+            if isSprint {
+                return "\(coordinator.stories)/\(cfg.targetStories)F · \(String(format: "%.2fs", coordinator.sprintElapsed))"
+            }
+            if isLevel {
+                return "\(coordinator.stories)/\(cfg.targetStories)F"
+            }
+            return "\(coordinator.score) \(coordinator.score == 1 ? "pt" : "pts")"
+        }()
         let ambTitle: String = !coordinator.ambienceEnabled
             ? "Ambience: Off"
             : (coordinator.isMuted ? "Ambience (Muted)" : "Ambience: On")
@@ -2756,9 +3337,11 @@ struct ContentView: View {
         let cardBody = VStack(alignment: .leading, spacing: isCompactLandscape ? 9 : (isCompactSE ? 11 : 14)) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(coordinator.mode.label)
-                        .font(TerraceFont.displayBold(isCompactSE ? 23 : 26))
+                    Text(cfg.label)
+                        .font(TerraceFont.displayBold(isCompactSE ? 22 : 25))
                         .foregroundStyle(theme.paperInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Text(pauseBadge)
@@ -2808,7 +3391,7 @@ struct ContentView: View {
             Button("Resume") { coordinator.resumeGame() }
                 .buttonStyle(PaperStampButtonStyle(theme: theme, fullWidth: true))
 
-            if !isRush && coordinator.stories >= minFinishStories {
+            if !isRush && !isSprint && !isLevel && coordinator.stories >= minFinishStories {
                 Button("Finish & Save Monument") { coordinator.finishMonument() }
                     .buttonStyle(PaperTicketButtonStyle(theme: theme))
             }
@@ -2868,31 +3451,42 @@ struct ContentView: View {
             topTrailingRadius: 22,
             style: .continuous
         )
+        let cfg = coordinator.activeRunConfig
         let isRush = coordinator.mode == .rush
+        let isSprint = coordinator.mode == .timeattack
+        let isLevel = coordinator.mode == .level
         let isZen = coordinator.mode == .zen
+        let activeBp = cfg.blueprint
+        let nextBp: BlueprintLevel? = (isLevel && coordinator.activeBlueprintIndex + 1 < BlueprintLevel.all.count)
+            ? BlueprintLevel.all[coordinator.activeBlueprintIndex + 1]
+            : nil
         let runDailyDate = coordinator.scene.currentDailyDateKey
         let isTodayDaily = DailyRNG.isDailyStreakDate(runDailyDate)
-        let rivalActive = coordinator.isRivalActive
-        let rivalBeaten = coordinator.isRivalBeaten
+        let rivalActive = coordinator.isRivalActive && !isSprint && !isLevel
+        let rivalBeaten = coordinator.isRivalBeaten && !isSprint && !isLevel
         let rivalWho = coordinator.beatBy.isEmpty ? "\(coordinator.beatTarget)" : coordinator.beatBy
         let rivalStampWho = String(rivalWho.prefix(8)).uppercased()
         let liveRushEval = isRush ? RushMedal.evaluate(score: coordinator.displayedGoScore) : nil
         let finalRushEval = isRush ? RushMedal.evaluate(score: coordinator.score) : nil
+        let sprintMedal = isSprint && coordinator.sprintCompleted ? TimeAttackMedal.evaluate(seconds: coordinator.sprintElapsed) : nil
+        let nextSprintMedal = isSprint && coordinator.sprintCompleted ? TimeAttackMedal.nextFaster(than: coordinator.sprintElapsed) : nil
         let nextTier = MonumentTier.next(for: coordinator.stories)
         let diffBest = coordinator.runStartBest > 0 ? (coordinator.score - coordinator.runStartBest) : 0
         let nearBestMargin = max(4, Int(round(Double(coordinator.runStartBest) * 0.08)))
-        let isNearBest = !isZen && !rivalActive && coordinator.runStartBest > 0 && diffBest < 0 && abs(diffBest) <= nearBestMargin
+        let isNearBest = !isZen && !isSprint && !isLevel && !rivalActive && coordinator.runStartBest > 0 && diffBest < 0 && abs(diffBest) <= nearBestMargin
         let rivalDiff = rivalActive ? (coordinator.score - coordinator.beatTarget) : 0
         let rivalNeed = rivalActive && rivalDiff <= 0 ? (abs(rivalDiff) + 1) : 0
-        let isFirstRun = coordinator.runStartBest == 0 && coordinator.stories > 0 && coordinator.mode != .daily && !isRush && !isZen && !rivalActive
+        let isFirstRun = coordinator.runStartBest == 0 && coordinator.stories > 0 && coordinator.mode != .daily && !isRush && !isZen && !isSprint && !isLevel && !rivalActive
         let shortFirstRun = isFirstRun && coordinator.stories < 8 && coordinator.mode == .monument && PersistenceManager.shared.bestScore(for: .rush) == 0
         let todayDateKey = DailyRNG.dateKey()
-        let tryDailyFallback = !shortFirstRun && isFirstRun && coordinator.stories < 8 && coordinator.mode != .daily && !isZen && !rivalActive && PersistenceManager.shared.bestScore(for: .daily, dateKey: todayDateKey) == 0
-        let allowNewBestStamp = coordinator.isNewBest && !(rivalActive && !rivalBeaten) && !isZen
-        let earnedLaurelName: String? = (!isRush && !isZen && coordinator.runLaurelRank > 0 && coordinator.runLaurelRank < LaurelRank.names.count)
+        let tryDailyFallback = !shortFirstRun && isFirstRun && coordinator.stories < 8 && coordinator.mode != .daily && !isZen && !isSprint && !isLevel && !rivalActive && PersistenceManager.shared.bestScore(for: .daily, dateKey: todayDateKey) == 0
+        let allowNewBestStamp = coordinator.isNewBest && !(rivalActive && !rivalBeaten) && !isZen && !isSprint && !isLevel
+        let earnedLaurelName: String? = (!isRush && !isZen && !isSprint && !isLevel && coordinator.runLaurelRank > 0 && coordinator.runLaurelRank < LaurelRank.names.count)
             ? LaurelRank.names[coordinator.runLaurelRank]
             : nil
         let retryLabel: String = {
+            if isSprint { return "Sprint Again" }
+            if isLevel { return coordinator.levelWon ? "Replay Level" : "Retry Level" }
             if isZen { return "Build Again" }
             if rivalNeed > 0 && rivalNeed <= 10 {
                 return "Retry (\(rivalNeed) \(rivalNeed == 1 ? "pt" : "pts") to Beat)"
@@ -2912,72 +3506,172 @@ struct ContentView: View {
         let metricsBody = VStack(alignment: .leading, spacing: isCompactSE ? 8 : 10) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(isRush ? coordinator.liveRushMedalName : "The \(MonumentTier.name(for: coordinator.stories))")
-                        .font(TerraceFont.displayItalic(isCompactSE ? 18.5 : 20))
-                        .foregroundStyle(theme.accentText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.80)
-                        .accessibilityAddTraits(.isHeader)
-
-                    if isRush, let nxt = liveRushEval?.next {
-                        let rem = max(1, nxt.min - coordinator.displayedGoScore)
-                        Text("\(rem) \(rem == 1 ? "pt" : "pts") to \(nxt.name)")
-                            .font(TerraceFont.uiMedium(11.5))
-                            .foregroundStyle(theme.paperInkSoft)
+                    if isSprint {
+                        Text(sprintMedal?.name ?? "Incomplete Sprint")
+                            .font(TerraceFont.displayItalic(isCompactSE ? 18.5 : 20))
+                            .foregroundStyle(theme.accentText)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.76)
-                    } else if isRush && coordinator.displayedGoScore >= 300 {
-                        Text("Top Courtyard Crown Achieved")
-                            .font(TerraceFont.uiMedium(11.5))
-                            .foregroundStyle(theme.paperInkSoft)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.76)
-                    } else if !isRush && !isZen, let nt = nextTier {
-                        Text("\(ResultCardBuilder.plural(nt.remaining, "more story", "more stories")) to The \(nt.name)")
-                            .font(TerraceFont.uiMedium(11.5))
-                            .foregroundStyle(theme.paperInkSoft)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.76)
-                    }
+                            .minimumScaleFactor(0.80)
+                            .accessibilityAddTraits(.isHeader)
 
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(coordinator.displayedGoScore)")
-                            .font(TerraceFont.displayBold(isCompactSE ? 40 : 48))
-                            .monospacedDigit()
-                            .foregroundStyle(theme.paperInk)
-                            .contentTransition(reduceMotion ? .identity : .numericText())
-                            .animation(reduceMotion ? nil : .spring(response: 0.20, dampingFraction: 0.78), value: coordinator.displayedGoScore)
-                        Text(coordinator.displayedGoScore == 1 ? "pt" : "pts")
-                            .font(TerraceFont.uiSemi(13))
-                            .foregroundStyle(theme.paperInkSoft)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(coordinator.displayedGoScore) \(coordinator.displayedGoScore == 1 ? "point" : "points")")
+                        if coordinator.sprintCompleted {
+                            if let nxt = nextSprintMedal {
+                                let rem = max(0.01, coordinator.sprintElapsed - nxt.maxSeconds)
+                                Text(String(format: "%.2fs faster for %@", rem, nxt.name))
+                                    .font(TerraceFont.uiMedium(11.5))
+                                    .foregroundStyle(theme.paperInkSoft)
+                                    .lineLimit(1)
+                            } else {
+                                Text("Fastest Courtyard Crown Achieved!")
+                                    .font(TerraceFont.uiMedium(11.5))
+                                    .foregroundStyle(theme.paperInkSoft)
+                                    .lineLimit(1)
+                            }
+                        } else {
+                            Text("Reached \(coordinator.stories) of \(cfg.targetStories) stories")
+                                .font(TerraceFont.uiMedium(11.5))
+                                .foregroundStyle(theme.paperInkSoft)
+                                .lineLimit(1)
+                        }
 
-                    if coordinator.tallyComplete {
-                        if rivalActive {
-                            let deltaColor: Color = rivalBeaten
-                                ? (theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E))
-                                : (rivalNeed <= 10 ? (theme.isLight ? Color(hex: 0xA64A17) : Color(hex: 0xF3C46B)) : theme.paperInkSoft)
-                            let txt = rivalBeaten
-                                ? "Beat \(rivalWho) (+\(rivalDiff))!"
-                                : (rivalDiff == 0 ? "Tied \(rivalWho) (1 pt to win)" : "\(rivalNeed) \(rivalNeed == 1 ? "pt" : "pts") to beat \(rivalWho)")
-                            Text(txt)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(coordinator.sprintCompleted ? String(format: "%.2fs", coordinator.sprintElapsed) : "\(coordinator.stories)/\(cfg.targetStories)")
+                                .font(TerraceFont.displayBold(isCompactSE ? 38 : 46))
+                                .monospacedDigit()
+                                .foregroundStyle(theme.paperInk)
+                            Text(coordinator.sprintCompleted ? "20F" : "stories")
+                                .font(TerraceFont.uiSemi(13))
+                                .foregroundStyle(theme.paperInkSoft)
+                        }
+
+                        if coordinator.sprintCompleted && coordinator.bestSprintTime > 0 {
+                            let pb = coordinator.bestSprintTime
+                            let deltaTxt = coordinator.isNewBest
+                                ? "New Personal Best!"
+                                : String(format: "+%.2fs vs PB (%.2fs)", max(0, coordinator.sprintElapsed - pb), pb)
+                            Text(deltaTxt)
                                 .font(TerraceFont.uiBold(12))
                                 .monospacedDigit()
-                                .foregroundStyle(deltaColor)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.84)
-                        } else if !isZen && coordinator.runStartBest > 0 {
-                            let deltaColor: Color = diffBest > 0
-                                ? (theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E))
-                                : (isNearBest ? (theme.isLight ? Color(hex: 0xA64A17) : Color(hex: 0xF3C46B)) : theme.paperInkSoft)
-                            Text(diffBest > 0 ? "+\(diffBest) vs best" : (diffBest == 0 ? "tied best" : "\u{2212}\(abs(diffBest)) from best"))
+                                .foregroundStyle(coordinator.isNewBest ? (theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E)) : theme.paperInkSoft)
+                        }
+                    } else if isLevel, let bp = activeBp {
+                        Text("\(bp.num). \(bp.name)")
+                            .font(TerraceFont.displayItalic(isCompactSE ? 18.5 : 20))
+                            .foregroundStyle(theme.accentText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.80)
+                            .accessibilityAddTraits(.isHeader)
+
+                        if coordinator.levelWon {
+                            HStack(spacing: 5) {
+                                ForEach(1...3, id: \.self) { starIdx in
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: isCompactSE ? 20 : 24, weight: .bold))
+                                        .foregroundStyle(starIdx <= coordinator.levelStars ? Color(hex: 0xD69B2E) : theme.paperInkSoft.opacity(0.22))
+                                }
+                            }
+                            .padding(.vertical, 3)
+
+                            let starHint: String = {
+                                if coordinator.levelStars >= 3 { return "3★ Mastery Complete!" }
+                                if coordinator.levelStars == 2 { return "3★ goal: \(bp.star3Hint)" }
+                                return "2★ goal: \(bp.star2Hint) · 3★: \(bp.star3Hint)"
+                            }()
+                            Text(starHint)
+                                .font(TerraceFont.uiSemi(11.5))
+                                .foregroundStyle(theme.paperInkSoft)
+                                .lineLimit(2)
+                        } else {
+                            Text(coordinator.levelFailReason ?? "Reached \(coordinator.stories) of \(bp.targetStories) stories")
+                                .font(TerraceFont.uiSemi(12))
+                                .foregroundStyle(theme.accentText)
+                                .lineLimit(2)
+
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text("\(coordinator.stories)/\(bp.targetStories)")
+                                    .font(TerraceFont.displayBold(isCompactSE ? 38 : 44))
+                                    .monospacedDigit()
+                                    .foregroundStyle(theme.paperInk)
+                                Text("stories")
+                                    .font(TerraceFont.uiSemi(13))
+                                    .foregroundStyle(theme.paperInkSoft)
+                            }
+                        }
+
+                        if coordinator.levelWon && bp.timeLimit > 0 {
+                            Text(String(format: "Finished in %.2fs (limit %.0fs)", coordinator.sprintElapsed, bp.timeLimit))
                                 .font(TerraceFont.uiBold(12))
                                 .monospacedDigit()
-                                .foregroundStyle(deltaColor)
+                                .foregroundStyle(theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E))
+                        }
+                    } else {
+                        Text(isRush ? coordinator.liveRushMedalName : "The \(MonumentTier.name(for: coordinator.stories))")
+                            .font(TerraceFont.displayItalic(isCompactSE ? 18.5 : 20))
+                            .foregroundStyle(theme.accentText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.80)
+                            .accessibilityAddTraits(.isHeader)
+
+                        if isRush, let nxt = liveRushEval?.next {
+                            let rem = max(1, nxt.min - coordinator.displayedGoScore)
+                            Text("\(rem) \(rem == 1 ? "pt" : "pts") to \(nxt.name)")
+                                .font(TerraceFont.uiMedium(11.5))
+                                .foregroundStyle(theme.paperInkSoft)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.84)
+                                .minimumScaleFactor(0.76)
+                        } else if isRush && coordinator.displayedGoScore >= 300 {
+                            Text("Top Courtyard Crown Achieved")
+                                .font(TerraceFont.uiMedium(11.5))
+                                .foregroundStyle(theme.paperInkSoft)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                        } else if !isRush && !isZen, let nt = nextTier {
+                            Text("\(ResultCardBuilder.plural(nt.remaining, "more story", "more stories")) to The \(nt.name)")
+                                .font(TerraceFont.uiMedium(11.5))
+                                .foregroundStyle(theme.paperInkSoft)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.76)
+                        }
+
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text("\(coordinator.displayedGoScore)")
+                                .font(TerraceFont.displayBold(isCompactSE ? 40 : 48))
+                                .monospacedDigit()
+                                .foregroundStyle(theme.paperInk)
+                                .contentTransition(reduceMotion ? .identity : .numericText())
+                                .animation(reduceMotion ? nil : .spring(response: 0.20, dampingFraction: 0.78), value: coordinator.displayedGoScore)
+                            Text(coordinator.displayedGoScore == 1 ? "pt" : "pts")
+                                .font(TerraceFont.uiSemi(13))
+                                .foregroundStyle(theme.paperInkSoft)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(coordinator.displayedGoScore) \(coordinator.displayedGoScore == 1 ? "point" : "points")")
+
+                        if coordinator.tallyComplete {
+                            if rivalActive {
+                                let deltaColor: Color = rivalBeaten
+                                    ? (theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E))
+                                    : (rivalNeed <= 10 ? (theme.isLight ? Color(hex: 0xA64A17) : Color(hex: 0xF3C46B)) : theme.paperInkSoft)
+                                let txt = rivalBeaten
+                                    ? "Beat \(rivalWho) (+\(rivalDiff))!"
+                                    : (rivalDiff == 0 ? "Tied \(rivalWho) (1 pt to win)" : "\(rivalNeed) \(rivalNeed == 1 ? "pt" : "pts") to beat \(rivalWho)")
+                                Text(txt)
+                                    .font(TerraceFont.uiBold(12))
+                                    .monospacedDigit()
+                                    .foregroundStyle(deltaColor)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.84)
+                            } else if !isZen && coordinator.runStartBest > 0 {
+                                let deltaColor: Color = diffBest > 0
+                                    ? (theme.isLight ? theme.sageBg : Color(hex: 0x8CC28E))
+                                    : (isNearBest ? (theme.isLight ? Color(hex: 0xA64A17) : Color(hex: 0xF3C46B)) : theme.paperInkSoft)
+                                Text(diffBest > 0 ? "+\(diffBest) vs best" : (diffBest == 0 ? "tied best" : "\u{2212}\(abs(diffBest)) from best"))
+                                    .font(TerraceFont.uiBold(12))
+                                    .monospacedDigit()
+                                    .foregroundStyle(deltaColor)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.84)
+                            }
                         }
                     }
                 }
@@ -2985,7 +3679,21 @@ struct ContentView: View {
                 Spacer(minLength: 4)
 
                 // True Scalloped Postage Stamp (waits for Rush tally before slamming!)
-                if rivalBeaten {
+                if isSprint && coordinator.sprintCompleted {
+                    PostageStampView(
+                        text: coordinator.isNewBest ? "NEW PB" : "20F\nDONE",
+                        bg: coordinator.isNewBest ? theme.sageBg : theme.aegeanBg,
+                        angle: 2,
+                        ready: coordinator.tallyComplete
+                    )
+                } else if isLevel && coordinator.levelWon {
+                    PostageStampView(
+                        text: "CLEARED",
+                        bg: theme.sageBg,
+                        angle: 2,
+                        ready: coordinator.tallyComplete
+                    )
+                } else if rivalBeaten {
                     PostageStampView(
                         text: "BEAT\n\(rivalStampWho)!",
                         bg: theme.sageBg,
@@ -3115,15 +3823,28 @@ struct ContentView: View {
                 let showDailyStreak = coordinator.mode == .daily && isTodayDaily
                 let thirdVal = showDailyStreak
                     ? "\(max(coordinator.stories > 0 ? 1 : 0, PersistenceManager.shared.dailyStreak))d"
-                    : (isRush ? "\(coordinator.hotDrops)" : (coordinator.mode.hasArches ? "\(coordinator.balconies)" : "\(coordinator.maxStreak)"))
+                    : ((isRush || isSprint) ? "\(coordinator.hotDrops)" : (cfg.hasArches ? "\(coordinator.balconies)" : "\(coordinator.maxStreak)"))
                 let thirdLbl = showDailyStreak
                     ? "Streak"
-                    : (isRush ? "Hot" : (coordinator.mode.hasArches ? (coordinator.balconies == 1 ? "Balcony" : "Balconies") : "Streak"))
+                    : ((isRush || isSprint) ? "Hot" : (cfg.hasArches ? (coordinator.balconies == 1 ? "Balcony" : "Balconies") : "Streak"))
                 statPair(value: thirdVal, label: thirdLbl)
             }
             .padding(.top, 10)
             .overlay(alignment: .top) {
                 Rectangle().fill(theme.paperInk.opacity(0.12)).frame(height: 1)
+            }
+
+            // Sprint 5/10/15/20 Split Chips
+            if isSprint && !coordinator.sprintSplits.isEmpty {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 84), spacing: 6, alignment: .leading)],
+                    alignment: .leading,
+                    spacing: 6
+                ) {
+                    ForEach(coordinator.sprintSplits) { split in
+                        bonusTag(String(format: "%dF  %.2fs", split.story, split.time), icon: "stopwatch.fill", iconColor: theme.accentText)
+                    }
+                }
             }
 
             // Rush 25 Stamp-Pop Festival Bonus Chips (point bonuses separated cleanly from Fiesta/Freeze badges)
@@ -3157,10 +3878,18 @@ struct ContentView: View {
         }
 
         let ctaFooter = VStack(spacing: isCompactSE ? 7 : 9) {
-            Button(retryLabel) { coordinator.startGame() }
-                .buttonStyle(PaperStampButtonStyle(theme: theme, fullWidth: true))
+            if isLevel && coordinator.levelWon, let nxt = nextBp {
+                Button("Next: \(nxt.num) · \(nxt.name) →") { coordinator.nextBlueprint() }
+                    .buttonStyle(PaperStampButtonStyle(theme: theme, fullWidth: true))
+            } else {
+                Button(retryLabel) { coordinator.startGame() }
+                    .buttonStyle(PaperStampButtonStyle(theme: theme, fullWidth: true))
+            }
 
-            if shortFirstRun {
+            if isLevel && coordinator.levelWon && nextBp != nil {
+                Button("Replay \(activeBp?.num ?? "")") { coordinator.startGame() }
+                    .buttonStyle(PaperTicketButtonStyle(theme: theme))
+            } else if shortFirstRun {
                 Button {
                     coordinator.playModeImmediately(.rush)
                 } label: {
@@ -3198,8 +3927,8 @@ struct ContentView: View {
 
                 let shareTitle = coordinator.mode == .daily
                     ? "TERRACE Daily #\(DailyRNG.puzzleNumber(for: runDailyDate))"
-                    : "TERRACE \(coordinator.mode.label)"
-                let featurePostcard = !shortFirstRun && !tryDailyFallback
+                    : "TERRACE \(cfg.label)"
+                let featurePostcard = !shortFirstRun && !tryDailyFallback && !isLevel
                 if let img = coordinator.postcardImage {
                     ShareLink(
                         item: Image(uiImage: img),
@@ -3226,14 +3955,25 @@ struct ContentView: View {
                     .opacity(0.6)
                 }
 
-                Button { coordinator.showMenu() } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "square.grid.2x2.fill")
-                            .font(.system(size: 12, weight: .bold))
-                        Text("Modes")
+                if isLevel {
+                    Button { coordinator.openLevels() } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "map.fill")
+                                .font(.system(size: 12, weight: .bold))
+                            Text("Levels")
+                        }
                     }
+                    .buttonStyle(PaperTicketButtonStyle(theme: theme))
+                } else {
+                    Button { coordinator.showMenu() } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "square.grid.2x2.fill")
+                                .font(.system(size: 12, weight: .bold))
+                            Text("Modes")
+                        }
+                    }
+                    .buttonStyle(PaperTicketButtonStyle(theme: theme))
                 }
-                .buttonStyle(PaperTicketButtonStyle(theme: theme))
             }
         }
         .disabled(!coordinator.gameOverUnlocked)

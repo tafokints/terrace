@@ -691,6 +691,59 @@ final class CourtyardAudioEngine {
         }
     }
 
+    // MARK: - Emotion-in-the-Controls, Sprint & Blueprint Audio
+
+    func playWeightedThud(weightRatio: CGFloat) {
+        guard !isMuted else { return }
+        ensureRunning()
+        let w = Double(min(1.4, max(0.2, weightRatio)))
+        let startF = 116.0 - (w - 0.5) * 32.0
+        let endF = max(44.0, startF * 0.54)
+        let gain = min(0.22, max(0.06, 0.08 + w * 0.095))
+        scheduleBuffer(makeSubDropBuffer(startFreq: startF, endFreq: endF, duration: 0.125, gain: gain), dry: true)
+    }
+
+    func playCenterPulse(isMist: Bool, level: Int) {
+        guard !isMuted else { return }
+        ensureRunning()
+        let idx = max(0, level) % 5
+        let baseFreq = pentatonicScale[idx]
+        let freq = isMist ? min(880.0, baseFreq * 1.5) : baseFreq
+        let gain = isMist ? 0.105 : 0.028
+        let dur = isMist ? 0.14 : 0.065
+        scheduleBuffer(makeMarimbaBuffer(freq: freq, duration: dur, gain: gain, woody: false, attackTime: 0.008), dry: !isMist)
+    }
+
+    func playFocusInhale() {
+        guard !isMuted else { return }
+        ensureRunning()
+        scheduleBuffer(makeMarimbaBuffer(freq: 329.63, duration: 0.22, gain: 0.075, woody: false, attackTime: 0.020))
+        scheduleBuffer(makeMarimbaBuffer(freq: 493.88, duration: 0.26, gain: 0.060, woody: false, attackTime: 0.024), delay: 0.04)
+    }
+
+    func playSplitTick(ahead: Bool) {
+        guard !isMuted else { return }
+        ensureRunning()
+        if ahead {
+            scheduleBuffer(makeMarimbaBuffer(freq: 587.33, duration: 0.16, gain: 0.11, woody: false), dry: true)
+            scheduleBuffer(makeMarimbaBuffer(freq: 880.00, duration: 0.22, gain: 0.12, woody: false), delay: 0.048, dry: true)
+        } else {
+            scheduleBuffer(makeMarimbaBuffer(freq: 440.00, duration: 0.14, gain: 0.095, woody: false), dry: true)
+            scheduleBuffer(makeMarimbaBuffer(freq: 392.00, duration: 0.18, gain: 0.085, woody: false), delay: 0.05, dry: true)
+        }
+    }
+
+    func playBlueprintVictory(stars: Int) {
+        guard !isMuted else { return }
+        ensureRunning()
+        let notes: [Double] = stars >= 3
+            ? [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]
+            : [261.63, 329.63, 392.00, 523.25]
+        for (i, f) in notes.enumerated() {
+            scheduleBuffer(makeMarimbaBuffer(freq: f, duration: 0.56, gain: 0.14, woody: i == 0 || i == notes.count - 1), delay: Double(i) * 0.058)
+        }
+    }
+
     // MARK: - Quiet Dry Tactile UI Click Foley (< 40ms, zero reverb/delay tail)
 
     func playUiStamp(semitone: Int = 0, userInitiated: Bool = true) {

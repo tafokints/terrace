@@ -32,6 +32,9 @@ final class TerraceScene: SKScene {
     private var secondaryPreviewNode = SKShapeNode()
     private var archAccentNode = SKShapeNode()
     private var hotGlintNode = SKShapeNode()
+    private var mistOverlayNode = SKNode()
+    private var centerRippleNode = SKShapeNode()
+    private var focusHaloNode = SKShapeNode()
     private var missGhostHaloNode = SKShapeNode()
     private var missGhostNode = SKShapeNode()
 
@@ -43,6 +46,11 @@ final class TerraceScene: SKScene {
     // Simulation State
     private var mode: GameMode = .monument
     private var phase: GamePhase = .menu
+    private(set) var activeBlueprintIndex: Int = 0
+    var activeRunConfig: RunConfig { RunConfig.resolve(mode: mode, blueprintIndex: activeBlueprintIndex) }
+    var runBaseW: CGFloat { activeRunConfig.baseW }
+    var runBaseD: CGFloat { activeRunConfig.baseD }
+    private var savedStyleBeforeLevel: String?? = nil
     private var dailyRNG: DailyRNG?
     private var dailyCadence: DailyCadenceConfig = .today()
     private var paletteOffset: Int = 0
@@ -120,6 +128,21 @@ final class TerraceScene: SKScene {
     private var debrisZCounter: CGFloat = 0
     private var rushResumeHold: Bool = false
     private var rushAwaitFirstDrop: Bool = false
+    private(set) var sprintElapsed: Double = 0
+    private var sprintAwaitFirstDrop: Bool = false
+    private(set) var sprintSplits: [SprintSplit] = []
+    private(set) var sprintCompleted: Bool = false
+    private var sprintSplitFlashText: String? = nil
+    private var sprintSplitFlashAhead: Bool = true
+    private var sprintSplitFlashUntil: TimeInterval = 0
+    private(set) var levelWon: Bool = false
+    private(set) var levelStars: Int = 0
+    private(set) var levelFailReason: String? = nil
+    private(set) var focusCharge: CGFloat = 1.0
+    private(set) var focusBracing: Bool = false
+    private(set) var tension: CGFloat = 0
+    private var centerRipple: CGFloat = 0
+    private var lastSprintPublishTime: TimeInterval = 0
     private var frenzyPulseTimer: Double = 0
     private var frenzyPulseStep: Int = 0
     private var buzzerActive: Bool = false
@@ -276,6 +299,12 @@ final class TerraceScene: SKScene {
         archAccentNode.zPosition = 9
         hotGlintNode.lineCap = .round
         hotGlintNode.zPosition = 25
+        mistOverlayNode.zPosition = 22
+        centerRippleNode.fillColor = .clear
+        centerRippleNode.zPosition = 23
+        focusHaloNode.fillColor = .clear
+        focusHaloNode.lineJoin = .round
+        focusHaloNode.zPosition = 24
         missGhostHaloNode.lineJoin = .round
         missGhostHaloNode.zPosition = 74_999
         missGhostHaloNode.fillColor = .clear
@@ -290,6 +319,9 @@ final class TerraceScene: SKScene {
         activeLayer.addChild(archAccentNode)
         activeLayer.addChild(guideHaloNode)
         activeLayer.addChild(guideShapeNode)
+        activeLayer.addChild(mistOverlayNode)
+        activeLayer.addChild(centerRippleNode)
+        activeLayer.addChild(focusHaloNode)
         activeLayer.addChild(hotGlintNode)
         worldNode.addChild(missGhostHaloNode)
         worldNode.addChild(missGhostNode)
@@ -485,6 +517,28 @@ final class TerraceScene: SKScene {
         if !bonuses.isEmpty {
             score += bonuses.reduce(0) { $0 + $1.pts }
         }
+        let cfg = activeRunConfig
+        if cfg.isSprint {
+            if sprintCompleted && sprintElapsed > 0 {
+                let prevBest = PersistenceManager.shared.bestTimeAttack
+                if prevBest <= 0 || sprintElapsed < prevBest {
+                    PersistenceManager.shared.setBestTimeAttack(sprintElapsed)
+                    PersistenceManager.shared.timeAttackSplits = sprintSplits
+                }
+            }
+            return
+        }
+        if cfg.isLevel, let bp = cfg.blueprint {
+            if levelWon && levelStars > 0 {
+                PersistenceManager.shared.recordBlueprintClear(
+                    levelId: bp.id,
+                    stars: levelStars,
+                    elapsed: sprintElapsed,
+                    hasTimeLimit: cfg.timeLimit > 0
+                )
+            }
+            return
+        }
         if mode == .daily {
             _ = PersistenceManager.shared.recordScore(score, stories: stories, for: .daily, dateKey: dailyDateKey)
         } else {
@@ -516,6 +570,11 @@ final class TerraceScene: SKScene {
 
     private func activeRibbonGoal() -> HorizonRibbonGoal? {
         if mode == .zen { return nil }
+        let cfg = activeRunConfig
+        if cfg.targetStories > 0 {
+            let label = cfg.isSprint ? "FINISH — \(cfg.targetStories)F" : "GOAL — \(cfg.targetStories)F"
+            return HorizonRibbonGoal(kind: "best", storyLevel: cfg.targetStories, label: label, scoreTarget: cfg.targetStories)
+        }
         let isRush = mode.rushSeconds > 0
         if beatTarget > 0 && beatMode == mode && !passedBeat {
             let estStory = beatStories > 0
@@ -656,16 +715,79 @@ final class TerraceScene: SKScene {
         horizonMarkerLayer.position = CGPoint(x: 0, y: ptScreen.y + sway)
     }
 
+    func startBlueprint(index: Int) {
+        activeBlueprintIndex = max(0, min(BlueprintLevel.all.count - 1, index))
+        mode = .level
+        startGame()
+    }
+
+    func setFocusBracing(_ active: Bool) {
+        let cfg = activeRunConfig
+        if active {
+            guard phase == .playing, cfg.holdBrace, focusCharge > 0.04 else { return }
+            if !focusBracing {
+                focusBracing = true
+                CourtyardAudioEngine.shared.playFocusInhale()
+                HapticsManager.shared.playFocusInhale()
+                publishSprintAndControls()
+            }
+        } else if focusBracing {
+            focusBracing = false
+            publishSprintAndControls()
+        }
+    }
+
+    private func currentSplitFlash() -> (text: String, ahead: Bool)? {
+        guard let txt = sprintSplitFlashText, CACurrentMediaTime() < sprintSplitFlashUntil else { return nil }
+        return (txt, sprintSplitFlashAhead)
+    }
+
+    private func publishSprintAndControls() {
+        coordinator?.syncSprintAndControls(
+            sprintElapsed: sprintElapsed,
+            sprintSplits: sprintSplits,
+            sprintSplitFlash: currentSplitFlash(),
+            focusCharge: Double(focusCharge),
+            focusBracing: focusBracing,
+            tension: Double(tension),
+            levelWon: levelWon,
+            levelStars: levelStars,
+            levelFailReason: levelFailReason,
+            sprintCompleted: sprintCompleted
+        )
+    }
+
+    private func restoreLevelStyleOverride() {
+        if let saved = savedStyleBeforeLevel {
+            IsometricMath.previewStyleId = saved
+            savedStyleBeforeLevel = nil
+        }
+    }
+
     func showMenu(mode newMode: GameMode) {
         self.isPaused = false
         cancelPendingGameOver()
         flushPendingBest()
         let wasMenu = (phase == .menu)
-        mode = newMode
+        mode = newMode == .level ? PersistenceManager.shared.selectedMode : newMode
+        restoreLevelStyleOverride()
         phase = .menu
         active = nil
         rushResumeHold = false
         rushAwaitFirstDrop = false
+        sprintElapsed = 0
+        sprintAwaitFirstDrop = false
+        sprintSplits = []
+        sprintCompleted = false
+        sprintSplitFlashText = nil
+        sprintSplitFlashUntil = 0
+        levelWon = false
+        levelStars = 0
+        levelFailReason = nil
+        focusCharge = 1.0
+        focusBracing = false
+        tension = 0
+        centerRipple = 0
         activeVisualNode?.removeFromParent()
         activeVisualNode = nil
         guideShapeNode.path = nil
@@ -676,6 +798,9 @@ final class TerraceScene: SKScene {
         previewShapeNode.path = nil
         secondaryPreviewNode.path = nil
         archAccentNode.path = nil
+        mistOverlayNode.removeAllChildren()
+        centerRippleNode.path = nil
+        focusHaloNode.path = nil
         hotGlintNode.path = nil
         missGhostHaloNode.removeAllActions()
         missGhostHaloNode.alpha = 1
@@ -736,6 +861,7 @@ final class TerraceScene: SKScene {
 
         skylineHistory = PersistenceManager.shared.loadSkyline()
         rebuildSkylineLayer()
+        rebuildPedestal()
         buildMenuTower()
         refreshSkyTexture(force: true)
 
@@ -757,18 +883,26 @@ final class TerraceScene: SKScene {
             CourtyardAudioEngine.shared.setAmbientActive(false)
         }
         coordinator?.syncFromScene(phase: phase, score: 0, stories: 0, perfects: 0, balconies: 0, hotDrops: 0, hotChain: 0, maxStreak: 0, timeLeft: 0, frenzyLeft: 0, frenzyMax: 5.0, freezeLeft: 0, solarFever: false, buzzerActive: false, runStartBest: 0, whisper: nil, isNewBest: false, marks: [], rushBonuses: [], baseScore: 0, laurelRank: 0, unlockedStyles: [])
+        publishSprintAndControls()
     }
 
     func startGame(silent: Bool = false, sync: Bool = true) {
         self.isPaused = false
         cancelPendingGameOver()
         flushPendingBest()
+        let cfg = activeRunConfig
+        if let bp = cfg.blueprint {
+            if savedStyleBeforeLevel == nil { savedStyleBeforeLevel = IsometricMath.previewStyleId }
+            IsometricMath.previewStyleId = bp.styleId
+        } else {
+            restoreLevelStyleOverride()
+        }
         dailyDateKey = activeDailyDateKey
         PersistenceManager.shared.clearSavedRunIfMatching(mode: mode, dailyDateKey: mode == .daily ? dailyDateKey : nil)
         CourtyardAudioEngine.shared.setGameplayActive(true)
         CourtyardAudioEngine.shared.ensureRunning(clearRouteGuard: true)
         CourtyardAudioEngine.shared.duckForFreeze(false)
-        CourtyardAudioEngine.shared.setAmbientActive(mode.rushSeconds <= 0, stories: 0, zenBoost: mode == .zen)
+        CourtyardAudioEngine.shared.setAmbientActive(cfg.rushSeconds <= 0 && !cfg.isSprint, stories: 0, zenBoost: mode == .zen)
         if !silent {
             CourtyardAudioEngine.shared.playStartPlink()
             HapticsManager.shared.prepare()
@@ -778,9 +912,9 @@ final class TerraceScene: SKScene {
         lastUpdateTime = 0
         dailyCadence = .forDate(dailyDateKey)
         dailyRNG = mode == .daily ? DailyRNG(seedString: "TERRACE_DAILY_" + dailyDateKey) : nil
-        paletteOffset = mode == .daily
+        paletteOffset = cfg.isLevel ? 0 : (mode == .daily
             ? Int(DailyRNG.fnv1a("DAILY_PAL_" + dailyDateKey) % UInt32(IsometricMath.colorStops.count)) * 7
-            : 0
+            : 0)
         score = 0
         stories = 0
         perfects = 0
@@ -799,7 +933,21 @@ final class TerraceScene: SKScene {
         solarFeverCount = 0
         solarRefundUsed = 0
         rushResumeHold = false
-        rushAwaitFirstDrop = mode.rushSeconds > 0
+        rushAwaitFirstDrop = cfg.rushSeconds > 0
+        sprintElapsed = 0
+        sprintAwaitFirstDrop = cfg.isSprint || (cfg.isLevel && cfg.timeLimit > 0)
+        sprintSplits = []
+        sprintCompleted = false
+        sprintSplitFlashText = nil
+        sprintSplitFlashUntil = 0
+        levelWon = false
+        levelStars = 0
+        levelFailReason = nil
+        focusCharge = 1.0
+        focusBracing = false
+        tension = 0
+        centerRipple = 0
+        lastSprintPublishTime = 0
         frenzyPulseTimer = 0
         frenzyPulseStep = 0
         buzzerActive = false
@@ -810,7 +958,7 @@ final class TerraceScene: SKScene {
         passedBeat = false
         ribbonGoalKey = ""
         rushBonuses = []
-        timeLeft = mode.rushSeconds
+        timeLeft = cfg.rushSeconds
         frenzyLeft = 0
         frenzyMax = 5.0
         freezeLeft = 0
@@ -823,9 +971,9 @@ final class TerraceScene: SKScene {
         lastTierName = "Courtyard"
         runLaurelRank = 0
         runUnlockedStyles = []
-        lastTickSec = Int(mode.overtimeSeconds > 0 ? mode.overtimeSeconds : 8) + 1
+        lastTickSec = Int(cfg.overtimeSeconds > 0 ? cfg.overtimeSeconds : 8) + 1
         lastTickHalf = 9
-        lastTimerPublishTenth = Int(mode.rushSeconds * 10)
+        lastTimerPublishTenth = Int(cfg.rushSeconds * 10)
         lastTimerPublishTime = 0
         whisperFlashText = nil
         whisperFlashUntil = 0
@@ -837,6 +985,9 @@ final class TerraceScene: SKScene {
         previewShapeNode.path = nil
         secondaryPreviewNode.path = nil
         archAccentNode.path = nil
+        mistOverlayNode.removeAllChildren()
+        centerRippleNode.path = nil
+        focusHaloNode.path = nil
         hotGlintNode.path = nil
         missGhostHaloNode.removeAllActions()
         missGhostHaloNode.alpha = 1
@@ -855,17 +1006,20 @@ final class TerraceScene: SKScene {
         shakeTime = 0
         hitstopLeft = 0
         resumeRamp = 1
-        lastDropTime = CACurrentMediaTime() + (mode.rushSeconds > 0 ? 0.05 : 0.09) - 0.085
+        lastDropTime = CACurrentMediaTime() + ((cfg.rushSeconds > 0 || cfg.isSprint) ? 0.05 : 0.09) - 0.085
 
+        let bw = runBaseW
+        let bd = runBaseD
         tower = [
             SlabRecord(
                 x: 0, y: 0, z: 0,
-                w: IsometricMath.baseSize, d: IsometricMath.baseSize,
-                prevW: IsometricMath.baseSize, prevD: IsometricMath.baseSize,
+                w: bw, d: bd,
+                prevW: bw, prevD: bd,
                 level: 0, kind: .stone
             )
         ]
         if sync {
+            rebuildPedestal()
             rebuildTowerNodes()
             refreshSkyTexture(force: true)
             spawnActiveSlab()
@@ -876,12 +1030,13 @@ final class TerraceScene: SKScene {
             applyWorldTransform()
             updateHorizonRibbonNode()
             coordinator?.syncFromScene(phase: phase, score: 0, stories: 0, perfects: 0, balconies: 0, hotDrops: 0, hotChain: 0, maxStreak: 0, timeLeft: timeLeft, frenzyLeft: 0, frenzyMax: 5.0, freezeLeft: 0, solarFever: false, buzzerActive: false, runStartBest: runStartBest, whisper: currentWhisper(), isNewBest: false, marks: [], rushBonuses: [], baseScore: 0, laurelRank: 0, unlockedStyles: [])
+            publishSprintAndControls()
         }
     }
 
     @discardableResult
     func saveActiveRunSnapshotIfEligible() -> Bool {
-        guard (phase == .playing || phase == .paused), pendingGameOverTask == nil, active != nil, mode.rushSeconds <= 0, stories >= 1, tower.count >= 2 else { return false }
+        guard (phase == .playing || phase == .paused), pendingGameOverTask == nil, active != nil, mode.rushSeconds <= 0, mode != .timeattack, mode != .level, stories >= 1, tower.count >= 2 else { return false }
         let snap = SavedRunSnapshot(
             mode: mode,
             dailyDateKey: dailyDateKey,
@@ -994,6 +1149,7 @@ final class TerraceScene: SKScene {
             triggerGameOver(voluntary: false, silentAudioHaptics: backgrounding)
             return
         }
+        focusBracing = false
         hitstopLeft = 0
         flushPendingBest()
         lastPauseDidSave = saveActiveRunSnapshotIfEligible()
@@ -1004,6 +1160,7 @@ final class TerraceScene: SKScene {
             CourtyardAudioEngine.shared.setAmbientActive(false)
         }
         coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: hotChain, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: frenzyLeft, frenzyMax: frenzyMax, freezeLeft: freezeLeft, solarFever: solarFever, buzzerActive: buzzerActive, runStartBest: runStartBest, whisper: nil, isNewBest: false, marks: runMarks)
+        publishSprintAndControls()
     }
 
     func resumeGame() {
@@ -1011,8 +1168,9 @@ final class TerraceScene: SKScene {
         self.isPaused = false
         CourtyardAudioEngine.shared.setGameplayActive(true)
         CourtyardAudioEngine.shared.ensureRunning(clearRouteGuard: true)
-        let isRush = mode.rushSeconds > 0
-        CourtyardAudioEngine.shared.setAmbientActive(!isRush, stories: stories, zenBoost: mode == .zen)
+        let cfg = activeRunConfig
+        let isRush = cfg.rushSeconds > 0
+        CourtyardAudioEngine.shared.setAmbientActive(!isRush && !cfg.isSprint, stories: stories, zenBoost: mode == .zen)
         phase = .playing
         if mode == .zen {
             rushResumeHold = false
@@ -1022,7 +1180,7 @@ final class TerraceScene: SKScene {
             resumeRamp = 1
             flashWhisper(isRush ? "Tap to resume Rush!" : "Tap to resume!", duration: 2.5)
         }
-        lastDropTime = CACurrentMediaTime() + (isRush ? 0.06 : 0.10) - 0.085
+        lastDropTime = CACurrentMediaTime() + ((isRush || cfg.isSprint) ? 0.06 : 0.10) - 0.085
         lastUpdateTime = 0
         coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: hotChain, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: frenzyLeft, frenzyMax: frenzyMax, freezeLeft: freezeLeft, solarFever: solarFever, buzzerActive: buzzerActive, runStartBest: runStartBest, whisper: currentWhisper(), isNewBest: false, marks: runMarks)
     }
@@ -1034,7 +1192,7 @@ final class TerraceScene: SKScene {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard coordinator?.showGuide != true else { return }
+        guard coordinator?.showGuide != true, coordinator?.showLevels != true else { return }
         switch phase {
         case .playing:
             guard active != nil else { return }
@@ -1086,23 +1244,29 @@ final class TerraceScene: SKScene {
     }
 
     private func slabKind(for level: Int) -> SlabKind {
-        if mode.rushSeconds > 0 {
-            // Collision-free Rush 25 schedule: Keystone 10/20/30, Fiesta 6/15/24, Freeze 8/17/26
-            if level > 0 && level % 10 == 0 { return .keystone }
+        let cfg = activeRunConfig
+        if cfg.rushSeconds > 0 {
+            if cfg.hasKeystones && level > 0 && level % 10 == 0 { return .keystone }
             if level >= 6 && level % 9 == 6 { return .fiesta }
             if level >= 8 && level % 9 == 8 { return .freeze }
             return .stone
         }
         if mode == .daily {
-            if level > 0 && level % dailyCadence.keystonePeriod == 0 { return .keystone }
-            if mode.hasArches && level >= dailyCadence.archOffset && (level - dailyCadence.archOffset) % dailyCadence.archPeriod == 0 {
+            if cfg.hasKeystones && level > 0 && level % dailyCadence.keystonePeriod == 0 { return .keystone }
+            if cfg.hasArches && level >= dailyCadence.archOffset && (level - dailyCadence.archOffset) % dailyCadence.archPeriod == 0 {
                 return .arch
             }
             return .stone
         }
-        if level > 0 && level % 10 == 0 { return .keystone }
-        // First Arch on Floor 3 (3, 8, 13, 18...) + post-12 Double-Loggia cadence (14, 24, 34...)
-        if mode.hasArches && (level == 3 || (level >= 8 && level % 5 == 3) || (level >= 14 && level % 10 == 4)) {
+        let kp = max(1, cfg.keystonePeriod)
+        if cfg.hasKeystones && level > 0 && level % kp == 0 { return .keystone }
+        if cfg.isLevel {
+            let ap = max(1, cfg.archPeriod)
+            let ao = cfg.archOffset
+            if cfg.hasArches && level >= ao && (level - ao) % ap == 0 { return .arch }
+            return .stone
+        }
+        if cfg.hasArches && (level == 3 || (level >= 8 && level % 5 == 3) || (level >= 14 && level % 10 == 4)) {
             return .arch
         }
         return .stone
@@ -1115,17 +1279,18 @@ final class TerraceScene: SKScene {
     }
 
     private func perfectThreshold(prevSize: CGFloat, speed: CGFloat, kind: SlabKind = .stone) -> CGFloat {
-        let isRush = mode.rushSeconds > 0
+        let cfg = activeRunConfig
+        let isRush = cfg.rushSeconds > 0
         let inFrenzy = isRush && frenzyLeft > 0
         let frenzyBoost: CGFloat = inFrenzy ? 1.10 : 1.0
         let specialBoost: CGFloat = (isRush && (kind == .fiesta || kind == .freeze)) ? 1.14 : 1.0
         let totalBoost = frenzyBoost * specialBoost
-        var effPerfectSec = mode.perfectSeconds
-        var effPerfectRatio = mode.perfectRatio
+        var effPerfectSec = cfg.perfectSeconds
+        var effPerfectRatio = cfg.perfectRatio
         if mode == .pure && stories >= 25 {
             let decay = IsometricMath.clamp(CGFloat(stories - 25) / 35.0, 0, 1)
-            effPerfectSec = IsometricMath.lerp(mode.perfectSeconds, 0.018, decay)
-            effPerfectRatio = IsometricMath.lerp(mode.perfectRatio, 0.026, decay)
+            effPerfectSec = IsometricMath.lerp(cfg.perfectSeconds, 0.018, decay)
+            effPerfectRatio = IsometricMath.lerp(cfg.perfectRatio, 0.026, decay)
         }
         let baseCapRatio: CGFloat = (isRush && prevSize < 46)
             ? IsometricMath.lerp(0.48, 0.35, IsometricMath.clamp((prevSize - 38.0) / 8.0, 0, 1))
@@ -1146,36 +1311,41 @@ final class TerraceScene: SKScene {
         guard let top = tower.last else { return }
         let level = tower.count
         let axisX = (level % 2 == 1)
-        let isRush = mode.rushSeconds > 0
+        let cfg = activeRunConfig
+        let isRush = cfg.rushSeconds > 0
+        let isSprint = cfg.isSprint
         let kind = slabKind(for: level)
-        let isFirstEverArch = kind == .arch && !PersistenceManager.shared.hasSeenArchHint && level <= 4
+        let isFirstEverArch = kind == .arch && !PersistenceManager.shared.hasSeenArchHint && level <= 4 && !cfg.isLevel
         // Always consume RNG unit before first-Arch override so Daily seed stays identical for all players!
         let randDirUnit = nextRandom()
-        let dir: CGFloat = (isFirstEverArch || (isRush && level == 1)) ? 1 : (randDirUnit < 0.5 ? 1 : -1)
-        let isOvertime = isRush && (overtimeTriggered || timeLeft <= mode.overtimeSeconds || buzzerActive)
+        let dir: CGFloat = (isFirstEverArch || ((isRush || isSprint) && level == 1)) ? 1 : (randDirUnit < 0.5 ? 1 : -1)
+        let isOvertime = isRush && (overtimeTriggered || timeLeft <= cfg.overtimeSeconds || buzzerActive)
 
-        var speed = mode.baseSpeed + (mode.maxSpeed - mode.baseSpeed) * (1 - exp(-CGFloat(level - 1) / mode.tau))
+        var speed = cfg.baseSpeed + (cfg.maxSpeed - cfg.baseSpeed) * (1 - exp(-CGFloat(level - 1) / cfg.tau))
         if mode == .daily {
             speed *= 0.94 + nextRandom() * 0.12
-        } else if !isRush && level > 20 && mode != .zen {
+        } else if !isRush && !isSprint && level > 20 && mode != .zen {
             speed *= axisX ? 1.04 : 0.97
         }
-        if mode.hasHotDrop && hotChain > 0 {
+        if cfg.flowMomentum && hotChain > 0 {
+            speed *= 1 + CGFloat(min(4, hotChain)) * 0.07
+        } else if cfg.hasHotDrop && hotChain > 0 {
             speed *= 1 + (isRush ? CGFloat(min(6, hotChain)) * 0.045 : CGFloat(hotChain) * 0.04)
         }
-        // Hold groove speed during Frenzy / Solar Fever (fixes -9% dip)
         if isRush && frenzyLeft > 0 {
             speed *= solarFever ? 1.12 : 1.08
         }
         if isOvertime {
             speed *= 1.18
         }
-        if kind == .keystone { speed *= isRush ? 0.94 : 0.90 }
+        if kind == .keystone { speed *= (isRush || isSprint) ? 0.94 : 0.90 }
         if kind == .arch { speed *= isFirstEverArch ? 0.82 : 0.88 }
         if isRush {
             if level == 1 { speed *= 0.86 }
             speed = min(565, speed) * Self.rushCadence[(level - 1) % Self.rushCadence.count]
             speed = min(595, speed)
+        } else if isSprint {
+            speed = min(540, speed)
         }
 
         let axisSize = axisX ? top.w : top.d
@@ -1184,15 +1354,16 @@ final class TerraceScene: SKScene {
             let beatSec = Self.rushSpanBeat[(level - 1) % Self.rushSpanBeat.count] * (isOvertime ? 0.87 : 1.0)
             let minSpan = max(axisSize * 0.42 + 44, speed * (isOvertime ? 0.26 : 0.30))
             span = IsometricMath.clamp(max(minSpan, speed * beatSec), 98, 174)
+        } else if isSprint || cfg.timeLimit > 0 {
+            span = IsometricMath.clamp(axisSize * 0.48 + 70, 96, 172)
         } else {
-            span = IsometricMath.clamp(axisSize * 0.54 + 90, 102, 188)
+            span = IsometricMath.clamp(axisSize * 0.54 + 90, 102, 198)
         }
-        // Flow-Snap Rematch: 15% tighter rails on Floors 2-4 right after Game Over (<5s) (level 1 stays full-span!)
         let quickRematch = lastGameOverWallTime > 0 && (CACurrentMediaTime() - lastGameOverWallTime) < 5.0
         if quickRematch && level >= 2 && level <= 4 {
             span *= 0.85
         }
-        let startSpan = level == 1 ? (isRush ? span * 0.84 : span * 0.58) : span
+        let startSpan = level == 1 ? ((isRush || isSprint) ? span * 0.82 : span * 0.58) : span
         let ref = axisX ? top.x : top.z
 
         active = ActiveSlab(
@@ -1226,33 +1397,50 @@ final class TerraceScene: SKScene {
     }
 
     private func currentWhisper() -> String? {
+        let cfg = activeRunConfig
         if rushResumeHold {
-            return mode.rushSeconds > 0 ? "Tap to resume Rush!" : "Tap to resume!"
+            return cfg.rushSeconds > 0 ? "Tap to resume Rush!" : "Tap to resume!"
         }
         if buzzerActive && active != nil {
             return "Final Bell — Last Drop!"
         }
         if mode != .zen, let a = active, a.kind == .arch, a.bounces == 0, let pc = pendingCantilever, pc.level == a.level - 1 {
-            // Never bury Double-Loggia behind transient Hot Chain / New Best flashes during its first-pass window
             return "Double-Loggia: Hot Drop opposite flank!"
         }
-        if mode != .zen, let a = active, a.kind == .arch, (a.isFirstEverArch || (a.bounces == 0 && mode.rushSeconds <= 0)) {
-            // Never bury the First-Ever Arch or first-pass Arch balcony cue behind Hot Drop flashes
+        if mode != .zen, let a = active, a.kind == .arch, (a.isFirstEverArch || (a.bounces == 0 && cfg.rushSeconds <= 0)) {
             return "Arch: tap off-center for balcony"
         }
         if let flash = whisperFlashText, CACurrentMediaTime() < whisperFlashUntil {
             return flash
         }
         guard let a = active else { return nil }
-        let isRush = mode.rushSeconds > 0
-        let inOvertime = isRush && (overtimeTriggered || (timeLeft > 0 && timeLeft <= mode.overtimeSeconds))
+        let isRush = cfg.rushSeconds > 0
+        let inOvertime = isRush && (overtimeTriggered || (timeLeft > 0 && timeLeft <= cfg.overtimeSeconds))
         let freezeCapped = freezesTriggered >= 3
         let nextFreezeStr = freezesTriggered == 0 ? "2.4s" : (freezesTriggered == 1 ? "1.6s" : "1.0s")
+        if stories == 0 && cfg.isSprint {
+            return "20 Stories — First drop starts clock (Keystone −0.15s)"
+        }
+        if stories == 0 && cfg.isLevel, let bp = cfg.blueprint {
+            if cfg.mistCue { return "Mist veils center — feel & hear the pulse" }
+            if cfg.speedWaveAmp > 0 { return "Sirocco gusts pulse speed — finish under 18s" }
+            return bp.desc
+        }
         if stories == 0 && isRush && !PersistenceManager.shared.hasSeenRushHint {
             return "3 First-Pass Perfects = ×3 Frenzy!"
         }
         if stories == 0 && !isRush && runStartBest == 0 && !PersistenceManager.shared.hasSeenTapHint {
             return "Tap anywhere to drop"
+        }
+        if cfg.isSprint && a.kind == .keystone {
+            return "Gilded Keystone: center for −0.15s & widen!"
+        }
+        if cfg.isSprint && hotChain >= 2 {
+            return "Flow Momentum +\(min(28, hotChain * 7))%"
+        }
+        if cfg.isLevel && cfg.targetBalconies > 0 && balconies < cfg.targetBalconies {
+            let remB = cfg.targetBalconies - balconies
+            return "\(remB) more \(remB == 1 ? "balcony" : "balconies") needed (\(stories)/\(cfg.targetStories)F)"
         }
         if isRush && solarFever {
             return inOvertime
@@ -1424,23 +1612,32 @@ final class TerraceScene: SKScene {
         if rushAwaitFirstDrop {
             rushAwaitFirstDrop = false
         }
+        if sprintAwaitFirstDrop {
+            sprintAwaitFirstDrop = false
+        }
         if !PersistenceManager.shared.hasSeenTapHint {
             PersistenceManager.shared.hasSeenTapHint = true
         }
 
-        let isRush = mode.rushSeconds > 0
+        let cfg = activeRunConfig
+        let isRush = cfg.rushSeconds > 0
+        let isSprint = cfg.isSprint
+        let isLevel = cfg.isLevel
         let isZen = mode == .zen
         let curCenter = cur.axisX ? cur.x : cur.z
         let prevCenter = cur.axisX ? prev.x : prev.z
         let prevSize = cur.axisX ? prev.w : prev.d
 
-        let speedScale: CGFloat
+        var speedScale: CGFloat
         if buzzerActive {
             speedScale = 0.72
         } else if isRush && freezeLeft > 0 {
             speedScale = freezeLeft < 0.45 ? IsometricMath.lerp(1.0, 0.76, CGFloat(freezeLeft / 0.45)) : 0.76
         } else {
             speedScale = 1.0
+        }
+        if focusBracing && cfg.holdBrace && focusCharge > 0 {
+            speedScale *= 0.58
         }
         let archMin: CGFloat = cur.isFirstEverArch ? 0.10 : 0.12
         let maxArch = archMaxOverhang(level: cur.level)
@@ -1462,8 +1659,8 @@ final class TerraceScene: SKScene {
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
 
         if absDelta >= prevSize ||
-            (!isPerfect && !isBalcony && isRush && prevSize - absDelta < mode.minFloor) ||
-            (!isPerfect && !isBalcony && !isRush && prevSize - absDelta < mode.minFloor && mode.minFloor < 10) {
+            (!isPerfect && !isBalcony && isRush && prevSize - absDelta < cfg.minFloor) ||
+            (!isPerfect && !isBalcony && !isRush && prevSize - absDelta < cfg.minFloor && cfg.minFloor < 10) {
             if isZen {
                 cur.bounces += 1
                 cur.dir = delta > 0 ? -1 : 1
@@ -1580,10 +1777,10 @@ final class TerraceScene: SKScene {
         }
 
         whiffStreak = 0
-        let isHotDrop = mode.hasHotDrop && cur.bounces == 0
+        let isHotDrop = cfg.hasHotDrop && cur.bounces == 0
         let wasFrenzy = isRush && frenzyLeft > 0
         let wasSolar = isRush && solarFever
-        let isOvertime = isRush && (overtimeTriggered || timeLeft <= mode.overtimeSeconds || buzzerActive)
+        let isOvertime = isRush && (overtimeTriggered || timeLeft <= cfg.overtimeSeconds || buzzerActive)
         let maxHotChain = isRush ? 10 : 8
         let pendingCant = pendingCantilever
         let canCounterbalance = !isRush && pendingCant != nil && pendingCant?.level == cur.level - 1
@@ -1597,11 +1794,15 @@ final class TerraceScene: SKScene {
             streak += 1
             perfects += 1
             maxStreak = max(maxStreak, streak)
+            if cfg.holdBrace {
+                focusCharge = min(1.0, focusCharge + 0.35)
+            }
             var newW = prev.w
             var newD = prev.d
             var bloom = false
+            var sprintKeystoneTrim = false
 
-            if mode.hasStreakBonus {
+            if cfg.hasStreakBonus {
                 pts = isRush ? (1 + min(2, streak / 4)) : (1 + streak / 5)
             }
 
@@ -1613,18 +1814,22 @@ final class TerraceScene: SKScene {
 
             if cur.kind == .keystone {
                 let kGain: CGFloat = isRush ? 22 : 18
-                newW = min(IsometricMath.baseSize, newW + kGain)
-                newD = min(IsometricMath.baseSize, newD + kGain)
+                newW = min(runBaseW, newW + kGain)
+                newD = min(runBaseD, newD + kGain)
                 pts += 2
                 bloom = true
+                if isSprint {
+                    sprintElapsed = max(0, sprintElapsed - 0.15)
+                    sprintKeystoneTrim = true
+                }
                 if isRush && wasFrenzy {
                     frenzyLeft = min(7.5, frenzyLeft + 1.8)
                     frenzyMax = max(frenzyMax, frenzyLeft)
                 }
                 runMarks.append(.keystone)
             } else if cur.kind == .fiesta {
-                newW = min(IsometricMath.baseSize, newW + 12)
-                newD = min(IsometricMath.baseSize, newD + 12)
+                newW = min(runBaseW, newW + 12)
+                newD = min(runBaseD, newD + 12)
                 pts += 2
                 bloom = true
                 if wasFrenzy || freezeLeft > 0 {
@@ -1660,32 +1865,32 @@ final class TerraceScene: SKScene {
                     }
                 } else {
                     triggeredFreezeSurge = true
-                    newW = min(IsometricMath.baseSize, newW + 12)
-                    newD = min(IsometricMath.baseSize, newD + 12)
+                    newW = min(runBaseW, newW + 12)
+                    newD = min(runBaseD, newD + 12)
                     bloom = true
                     sunSpanFlatBonus += 12
                 }
                 runMarks.append(.freeze)
             } else if cur.kind == .arch {
-                newW = min(IsometricMath.baseSize, newW + 10)
-                newD = min(IsometricMath.baseSize, newD + 10)
+                newW = min(runBaseW, newW + 10)
+                newD = min(runBaseD, newD + 10)
                 pts += 1
                 bloom = true
                 runMarks.append(isHotDrop ? .hotDrop : .perfect)
             } else {
                 runMarks.append(isHotDrop ? .hotDrop : .perfect)
                 if isRush && wasFrenzy {
-                    if newW < IsometricMath.baseSize || newD < IsometricMath.baseSize {
-                        newW = min(IsometricMath.baseSize, newW + 6)
-                        newD = min(IsometricMath.baseSize, newD + 6)
+                    if newW < runBaseW || newD < runBaseD {
+                        newW = min(runBaseW, newW + 6)
+                        newD = min(runBaseD, newD + 6)
                         bloom = true
                     }
-                } else if streak >= mode.expandStreak {
-                    if newW <= newD && newW < IsometricMath.baseSize {
-                        newW = min(IsometricMath.baseSize, newW + mode.expandGain)
+                } else if streak >= cfg.expandStreak {
+                    if newW <= newD && newW < runBaseW {
+                        newW = min(runBaseW, newW + cfg.expandGain)
                         bloom = true
-                    } else if newD < IsometricMath.baseSize {
-                        newD = min(IsometricMath.baseSize, newD + mode.expandGain)
+                    } else if newD < runBaseD {
+                        newD = min(runBaseD, newD + cfg.expandGain)
                         bloom = true
                     }
                 }
@@ -1694,8 +1899,8 @@ final class TerraceScene: SKScene {
             if canCounterbalance {
                 sunSpanTriggered = true
                 counterbalanceChain += 1
-                newW = min(IsometricMath.baseSize, newW + 8)
-                newD = min(IsometricMath.baseSize, newD + 8)
+                newW = min(runBaseW, newW + 8)
+                newD = min(runBaseD, newD + 8)
                 sunSpanFlatBonus += isHotDrop ? 6 : 4
                 bloom = true
             }
@@ -1705,7 +1910,7 @@ final class TerraceScene: SKScene {
             if isHotDrop {
                 let chainStep = (isRush && cur.kind == .keystone) ? 2 : 1
                 hotDrops += 1
-                if !isRush && !PersistenceManager.shared.hasSeenHotHint {
+                if !isRush && !isSprint && !isLevel && !PersistenceManager.shared.hasSeenHotHint {
                     PersistenceManager.shared.hasSeenHotHint = true
                     firstHotEver = true
                 }
@@ -1734,7 +1939,7 @@ final class TerraceScene: SKScene {
                     if (wasSolar || ignitedSolar) && !buzzerActive && solarRefundUsed < 2.999 {
                         let prevTime = timeLeft
                         let refund = min(0.30, 3.0 - solarRefundUsed)
-                        timeLeft = min(mode.rushSeconds, timeLeft + refund)
+                        timeLeft = min(cfg.rushSeconds, timeLeft + refund)
                         solarRefundUsed += max(0, timeLeft - prevTime)
                     }
                 } else {
@@ -1757,7 +1962,9 @@ final class TerraceScene: SKScene {
             let activeFrenzy = isRush && frenzyLeft > 0
             let didWiden = newW > prev.w || newD > prev.d
 
-            if ignitedSolar {
+            if sprintKeystoneTrim {
+                flashWhisper("Keystone −0.15s & Widen!", duration: 1.05)
+            } else if ignitedSolar {
                 flashWhisper(isOvertime ? "Solar Fever ×8 Final 8s!" : (solarRefundUsed < 2.999 ? "Solar Fever ×4 (+0.3s Hot Drops!)" : "Solar Fever ×4 Blitz!"), duration: 1.2)
             } else if triggeredFreeze {
                 flashWhisper(String(format: "Time Freeze — Clock Halted %.1fs", freezeGain), duration: 1.1)
@@ -1843,6 +2050,9 @@ final class TerraceScene: SKScene {
                 PersistenceManager.shared.hasSeenArchHint = true
             }
             balconies += 1
+            if cfg.holdBrace {
+                focusCharge = min(1.0, focusCharge + 0.35)
+            }
             let sign: CGFloat = delta >= 0 ? 1 : -1
             let side: BalconySide = cur.axisX ? (sign > 0 ? .posX : .negX) : (sign > 0 ? .posZ : .negZ)
             let bold = overhangRatio >= 0.30
@@ -1859,8 +2069,8 @@ final class TerraceScene: SKScene {
             if oppositeFlank && isHotDrop {
                 sunSpanTriggered = true
                 counterbalanceChain += 1
-                archW = min(IsometricMath.baseSize, archW + 8)
-                archD = min(IsometricMath.baseSize, archD + 8)
+                archW = min(runBaseW, archW + 8)
+                archD = min(runBaseD, archD + 8)
                 sunSpanFlatBonus = 4
             }
 
@@ -1927,7 +2137,7 @@ final class TerraceScene: SKScene {
 
             let sign: CGFloat = delta >= 0 ? 1 : -1
             let rawOverlap = prevSize - absDelta
-            let clampedFloor = min(prevSize, mode.minFloor)
+            let clampedFloor = min(prevSize, cfg.minFloor)
             let overlap = max(clampedFloor, rawOverlap)
             let actualTrim = max(0, prevSize - overlap)
             let clampedDelta = sign * min(absDelta, prevSize - overlap)
@@ -1982,6 +2192,14 @@ final class TerraceScene: SKScene {
             }
         }
 
+        // Weighted Stone Resonance — slab area modulates acoustic sub-thud, haptic body, and bounce inertia
+        let slabWeight = IsometricMath.clamp((placed.w * placed.d) / max(1, runBaseW * runBaseD), 0.14, 1.0)
+        CourtyardAudioEngine.shared.playWeightedThud(weightRatio: slabWeight)
+        HapticsManager.shared.playWeightedThud(weightRatio: slabWeight)
+        if !reduceMotion {
+            bounceVel *= (0.78 + 0.34 * slabWeight)
+        }
+
         if !tower.isEmpty {
             let supIdx = tower.count - 1
             tower[supIdx].settle = max(tower[supIdx].settle, 0.92)
@@ -2017,18 +2235,42 @@ final class TerraceScene: SKScene {
         }
         stories += 1
         score += pts
-        if !isRush {
+        if !isRush && !isSprint {
             CourtyardAudioEngine.shared.setAmbientActive(true, stories: stories, zenBoost: isZen)
         }
-        if mode != .daily && score > PersistenceManager.shared.bestScore(for: mode) {
+        if mode != .daily && !isSprint && !isLevel && score > PersistenceManager.shared.bestScore(for: mode) {
             bestDirty = true
+        }
+
+        // Sprint 5/10/15/20 split tracking & PB delta flash
+        if isSprint && (stories == 5 || stories == 10 || stories == 15 || stories == 20) {
+            let split = SprintSplit(story: stories, time: sprintElapsed)
+            sprintSplits.append(split)
+            let pbSplits = PersistenceManager.shared.timeAttackSplits
+            if let pbMatch = pbSplits.first(where: { $0.story == stories }) {
+                let diff = sprintElapsed - pbMatch.time
+                let ahead = diff <= 0.005
+                sprintSplitFlashAhead = ahead
+                sprintSplitFlashText = ahead
+                    ? String(format: "%dF  %.2fs", stories, diff)
+                    : String(format: "%dF +%.2fs", stories, diff)
+                sprintSplitFlashUntil = CACurrentMediaTime() + 1.35
+                CourtyardAudioEngine.shared.playSplitTick(ahead: ahead)
+                HapticsManager.shared.playSplitTick(ahead: ahead)
+            } else {
+                sprintSplitFlashAhead = true
+                sprintSplitFlashText = String(format: "%dF  %.2fs", stories, sprintElapsed)
+                sprintSplitFlashUntil = CACurrentMediaTime() + 1.2
+                CourtyardAudioEngine.shared.playSplitTick(ahead: true)
+                HapticsManager.shared.playSplitTick(ahead: true)
+            }
         }
 
         var tierCrossed: String? = nil
         let nextTier = MonumentTier.name(for: stories)
         if nextTier != lastTierName {
             lastTierName = nextTier
-            if !isRush && !isZen {
+            if !isRush && !isZen && !isSprint && !isLevel {
                 tierCrossed = nextTier
                 CourtyardAudioEngine.shared.playTierCrossing()
             }
@@ -2037,7 +2279,7 @@ final class TerraceScene: SKScene {
             CourtyardAudioEngine.shared.duckForFreeze(false)
         }
         var justBeatRival = false
-        if !isZen && beatTarget > 0 && beatMode == mode && !passedBeat && score > beatTarget {
+        if !isZen && !isSprint && !isLevel && beatTarget > 0 && beatMode == mode && !passedBeat && score > beatTarget {
             passedBeat = true
             justBeatRival = true
             spawnBurstParticles(slab: placed, count: 18, color: UIColor(hex: 0xFFE38A))
@@ -2045,7 +2287,7 @@ final class TerraceScene: SKScene {
             HapticsManager.shared.playNewBest()
         }
         var justPassedBest = false
-        if !isZen && !passedBest && runStartBest > 0 && score > runStartBest {
+        if !isZen && !isSprint && !isLevel && !passedBest && runStartBest > 0 && score > runStartBest {
             passedBest = true
             justPassedBest = true
             if !justBeatRival {
@@ -2069,6 +2311,92 @@ final class TerraceScene: SKScene {
             hitstopLeft = max(hitstopLeft, hitstopDuration)
         }
         refreshSkyTexture(force: false)
+
+        // Sprint 20F finish!
+        if isSprint && cfg.targetStories > 0 && stories >= cfg.targetStories {
+            sprintCompleted = true
+            focusBracing = false
+            spawnBurstParticles(slab: placed, count: 22, color: UIColor(hex: 0xFFE38A))
+            flashWhisper(String(format: "20F Complete — %.2fs!", sprintElapsed), duration: 1.2)
+            coordinator?.isFinishingRun = true
+            active = nil
+            activeVisualNode?.removeFromParent()
+            activeVisualNode = nil
+            guideShapeNode.path = nil
+            guideHaloNode.path = nil
+            previewFillNode.path = nil
+            secondaryFillNode.path = nil
+            previewHaloNode.path = nil
+            previewShapeNode.path = nil
+            secondaryPreviewNode.path = nil
+            archAccentNode.path = nil
+            mistOverlayNode.removeAllChildren()
+            centerRippleNode.path = nil
+            focusHaloNode.path = nil
+            hotGlintNode.path = nil
+            coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: hotChain, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: frenzyLeft, frenzyMax: frenzyMax, freezeLeft: freezeLeft, solarFever: solarFever, buzzerActive: false, runStartBest: runStartBest, whisper: currentWhisper(), isNewBest: false, marks: runMarks)
+            publishSprintAndControls()
+            let delayMs = reduceMotion ? 180 : 340
+            cancelPendingGameOver()
+            coordinator?.isFinishingRun = true
+            pendingGameOverTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(delayMs))
+                guard !Task.isCancelled, let self, self.phase == .playing else { return }
+                self.pendingGameOverTask = nil
+                self.triggerGameOver(voluntary: true)
+            }
+            return
+        }
+
+        // Blueprint Level goal check!
+        if isLevel && cfg.targetStories > 0 && stories >= cfg.targetStories, let bp = cfg.blueprint {
+            focusBracing = false
+            let metBalconies = balconies >= cfg.targetBalconies
+            let metTime = cfg.timeLimit <= 0 || sprintElapsed <= cfg.timeLimit
+            if metBalconies && metTime {
+                levelWon = true
+                let minEnd = min(placed.w, placed.d)
+                levelStars = bp.evaluateStars(perfects: perfects, balconies: balconies, elapsed: sprintElapsed, minEndDim: minEnd)
+                levelFailReason = nil
+                spawnBurstParticles(slab: placed, count: 22, color: UIColor(hex: 0xFFE38A))
+                flashWhisper("\(bp.name) Cleared — \(String(repeating: "★", count: levelStars))!", duration: 1.2)
+            } else {
+                levelWon = false
+                levelStars = 0
+                levelFailReason = !metBalconies
+                    ? "Needed \(cfg.targetBalconies) balconies (built \(balconies))"
+                    : String(format: "Needed under %.1fs (finished %.2fs)", cfg.timeLimit, sprintElapsed)
+                flashWhisper(levelFailReason ?? "Blueprint incomplete", duration: 1.2)
+            }
+            coordinator?.isFinishingRun = true
+            active = nil
+            activeVisualNode?.removeFromParent()
+            activeVisualNode = nil
+            guideShapeNode.path = nil
+            guideHaloNode.path = nil
+            previewFillNode.path = nil
+            secondaryFillNode.path = nil
+            previewHaloNode.path = nil
+            previewShapeNode.path = nil
+            secondaryPreviewNode.path = nil
+            archAccentNode.path = nil
+            mistOverlayNode.removeAllChildren()
+            centerRippleNode.path = nil
+            focusHaloNode.path = nil
+            hotGlintNode.path = nil
+            coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: hotChain, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: frenzyLeft, frenzyMax: frenzyMax, freezeLeft: freezeLeft, solarFever: solarFever, buzzerActive: false, runStartBest: runStartBest, whisper: currentWhisper(), isNewBest: false, marks: runMarks)
+            publishSprintAndControls()
+            let delayMs = reduceMotion ? 180 : 340
+            cancelPendingGameOver()
+            coordinator?.isFinishingRun = true
+            pendingGameOverTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(delayMs))
+                guard !Task.isCancelled, let self, self.phase == .playing else { return }
+                self.pendingGameOverTask = nil
+                self.triggerGameOver(voluntary: levelWon)
+            }
+            return
+        }
 
         if isRush && buzzerActive {
             let earnedBuzzer = isPerfect
@@ -2108,11 +2436,12 @@ final class TerraceScene: SKScene {
         }
 
         spawnActiveSlab()
-        if !isRush {
+        if !isRush && !isSprint && !isLevel {
             saveActiveRunSnapshotIfEligible()
         }
         updateHorizonRibbonNode()
         coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: hotChain, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: frenzyLeft, frenzyMax: frenzyMax, freezeLeft: freezeLeft, solarFever: solarFever, buzzerActive: buzzerActive, runStartBest: runStartBest, whisper: currentWhisper(), isNewBest: false, marks: runMarks)
+        publishSprintAndControls()
     }
 
     private func triggerGameOver(voluntary: Bool, silentAudioHaptics: Bool = false) {
@@ -2125,6 +2454,10 @@ final class TerraceScene: SKScene {
         active = nil
         rushResumeHold = false
         rushAwaitFirstDrop = false
+        sprintAwaitFirstDrop = false
+        focusBracing = false
+        tension = 0
+        centerRipple = 0
         buzzerActive = false
         solarFever = false
         activeVisualNode?.removeFromParent()
@@ -2137,6 +2470,9 @@ final class TerraceScene: SKScene {
         previewShapeNode.path = nil
         secondaryPreviewNode.path = nil
         archAccentNode.path = nil
+        mistOverlayNode.removeAllChildren()
+        centerRippleNode.path = nil
+        focusHaloNode.path = nil
         hotGlintNode.path = nil
         hitstopLeft = 0
         gameOverTime = CACurrentMediaTime()
@@ -2148,6 +2484,7 @@ final class TerraceScene: SKScene {
             CourtyardAudioEngine.shared.setAmbientActive(mode == .zen && voluntary && !silentAudioHaptics, stories: stories, zenBoost: true)
         }
 
+        let cfg = activeRunConfig
         if mode.rushSeconds > 0 && !PersistenceManager.shared.hasSeenRushHint {
             PersistenceManager.shared.hasSeenRushHint = true
         }
@@ -2166,13 +2503,34 @@ final class TerraceScene: SKScene {
             towerLayer.addChild(pergola)
         }
 
-        let isNewBest: Bool
-        if mode == .daily {
+        var isNewBest = false
+        if cfg.isSprint {
+            if sprintCompleted && sprintElapsed > 0 {
+                let prevBest = PersistenceManager.shared.bestTimeAttack
+                if prevBest <= 0 || sprintElapsed < prevBest {
+                    isNewBest = true
+                    PersistenceManager.shared.setBestTimeAttack(sprintElapsed)
+                    PersistenceManager.shared.timeAttackSplits = sprintSplits
+                }
+            }
+        } else if cfg.isLevel, let bp = cfg.blueprint {
+            if levelWon && levelStars > 0 {
+                let prevStars = PersistenceManager.shared.blueprintProgress[bp.id]?.stars ?? 0
+                isNewBest = levelStars > prevStars
+                PersistenceManager.shared.recordBlueprintClear(
+                    levelId: bp.id,
+                    stars: levelStars,
+                    elapsed: sprintElapsed,
+                    hasTimeLimit: cfg.timeLimit > 0
+                )
+            }
+        } else if mode == .daily {
             isNewBest = PersistenceManager.shared.recordScore(score, stories: stories, for: .daily, dateKey: dailyDateKey)
         } else {
             PersistenceManager.shared.recordScore(score, stories: stories, for: mode)
             isNewBest = score > runStartBest && score > 0
         }
+
         let laurelRes = PersistenceManager.shared.recordLaurelAndUnlocks(
             mode: mode,
             score: score,
@@ -2184,23 +2542,33 @@ final class TerraceScene: SKScene {
         runLaurelRank = laurelRes.rank
         runUnlockedStyles = laurelRes.newlyUnlocked
 
-        PersistenceManager.shared.saveTodaySkyline(score: score, stories: stories, tower: tower, dateKey: mode == .daily ? dailyDateKey : nil)
-        skylineHistory = PersistenceManager.shared.loadSkyline()
-        rebuildSkylineLayer()
-        if mode != .daily || dailyDateKey == DailyRNG.dateKey() {
-            GameCenterManager.shared.submit(score: score, for: mode, dateKey: mode == .daily ? dailyDateKey : nil)
+        if !cfg.isSprint && !cfg.isLevel {
+            PersistenceManager.shared.saveTodaySkyline(score: score, stories: stories, tower: tower, dateKey: mode == .daily ? dailyDateKey : nil)
+            skylineHistory = PersistenceManager.shared.loadSkyline()
+            rebuildSkylineLayer()
+            if mode != .daily || dailyDateKey == DailyRNG.dateKey() {
+                GameCenterManager.shared.submit(score: score, for: mode, dateKey: mode == .daily ? dailyDateKey : nil)
+            }
         }
 
-        let rivalActive = mode != .zen && beatTarget > 0 && beatMode == mode
+        let rivalActive = mode != .zen && !cfg.isSprint && !cfg.isLevel && beatTarget > 0 && beatMode == mode
         let rivalBeaten = rivalActive && score > beatTarget
         let allowNewBest = isNewBest && !(rivalActive && !rivalBeaten) && mode != .zen
         let rushCleanFinish = mode.rushSeconds > 0 ? (stories >= 15 && !(rivalActive && !rivalBeaten)) : voluntary
         if !silentAudioHaptics {
-            CourtyardAudioEngine.shared.playGameOver(isNewBest: allowNewBest || rivalBeaten || rushCleanFinish)
-            if allowNewBest || rivalBeaten {
-                HapticsManager.shared.playNewBest()
+            if cfg.isLevel && levelWon {
+                CourtyardAudioEngine.shared.playBlueprintVictory(stars: levelStars)
+                HapticsManager.shared.playBlueprintVictory(stars: levelStars)
+            } else if cfg.isSprint && sprintCompleted {
+                CourtyardAudioEngine.shared.playBlueprintVictory(stars: isNewBest ? 3 : 2)
+                HapticsManager.shared.playBlueprintVictory(stars: isNewBest ? 3 : 2)
             } else {
-                HapticsManager.shared.playGameOver()
+                CourtyardAudioEngine.shared.playGameOver(isNewBest: allowNewBest || rivalBeaten || rushCleanFinish)
+                if allowNewBest || rivalBeaten {
+                    HapticsManager.shared.playNewBest()
+                } else {
+                    HapticsManager.shared.playGameOver()
+                }
             }
         }
         computeGameOverCamera()
@@ -2213,6 +2581,7 @@ final class TerraceScene: SKScene {
         }
         updateHorizonRibbonNode()
         coordinator?.syncFromScene(phase: phase, score: score, stories: stories, perfects: perfects, balconies: balconies, hotDrops: hotDrops, hotChain: 0, maxStreak: maxStreak, timeLeft: timeLeft, frenzyLeft: 0, frenzyMax: frenzyMax, freezeLeft: 0, solarFever: false, buzzerActive: false, runStartBest: runStartBest, whisper: nil, isNewBest: isNewBest, marks: runMarks, rushBonuses: rushBonuses, baseScore: baseScore, laurelRank: runLaurelRank, earnedNewLaurel: laurelRes.earnedNewLaurel, unlockedStyles: runUnlockedStyles)
+        publishSprintAndControls()
     }
 
     // MARK: - 120Hz Pure-GPU Update Loop
@@ -2230,8 +2599,12 @@ final class TerraceScene: SKScene {
         lastUpdateTime = currentTime
         let cdt = CGFloat(dt)
         time += cdt
-        let isRush = mode.rushSeconds > 0
+        let cfg = activeRunConfig
+        let isRush = cfg.rushSeconds > 0
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        if centerRipple > 0 {
+            centerRipple = max(0, centerRipple - cdt * 3.4)
+        }
 
         // Micro-hitstop pauses active glide & Rush clock briefly on landmark drops
         var frozenByHitstop = false
@@ -2392,6 +2765,57 @@ final class TerraceScene: SKScene {
             }
         }
 
+        // Sprint & Timed Blueprint clock + Breath Focus + Narrow-Ledge Tension
+        if phase == .playing && !frozenByHitstop && !rushResumeHold && pendingGameOverTask == nil {
+            var needsSprintPublish = false
+            if (cfg.isSprint || (cfg.isLevel && cfg.timeLimit > 0)) && !sprintAwaitFirstDrop {
+                sprintElapsed += dt
+                if cfg.isLevel && cfg.timeLimit > 0 && sprintElapsed >= cfg.timeLimit {
+                    levelWon = false
+                    levelStars = 0
+                    levelFailReason = String(format: "Time expired (%.1fs limit)", cfg.timeLimit)
+                    triggerGameOver(voluntary: false)
+                    return
+                }
+                needsSprintPublish = true
+            }
+            if cfg.holdBrace {
+                if focusBracing {
+                    focusCharge = max(0, focusCharge - cdt / 0.85)
+                    if focusCharge <= 0 {
+                        focusBracing = false
+                    }
+                    needsSprintPublish = true
+                } else if focusCharge < 1.0 {
+                    focusCharge = min(1.0, focusCharge + cdt * 0.12)
+                    needsSprintPublish = true
+                }
+            }
+            var targetTension: CGFloat = 0
+            if let top = tower.last {
+                let narrow = min(top.w, top.d)
+                if narrow <= 84 {
+                    targetTension = max(targetTension, IsometricMath.clamp((84 - narrow) / 50, 0, 1))
+                }
+            }
+            if cfg.targetStories > 0 && stories >= cfg.targetStories - 2 {
+                targetTension = max(targetTension, 0.72)
+            }
+            let prevTension = tension
+            tension = IsometricMath.lerp(tension, targetTension, 1 - exp(-5.0 * cdt))
+            if abs(tension - prevTension) > 0.01 {
+                needsSprintPublish = true
+            }
+            if sprintSplitFlashText != nil && CACurrentMediaTime() >= sprintSplitFlashUntil {
+                sprintSplitFlashText = nil
+                needsSprintPublish = true
+            }
+            if needsSprintPublish && (currentTime - lastSprintPublishTime >= 0.04) {
+                lastSprintPublishTime = currentTime
+                publishSprintAndControls()
+            }
+        }
+
         // Update twinkling stars in dark mode (threshold matches Postcard: stories >= 15)
         refreshStarNodesAlpha(reduceMotion: reduceMotion)
 
@@ -2438,8 +2862,9 @@ final class TerraceScene: SKScene {
         if phase == .playing, var a = active {
             if !frozenByHitstop && !rushResumeHold {
                 let prevBounces = a.bounces
+                let prevPos = a.axisX ? a.x : a.z
                 a.dropAnim = max(0, a.dropAnim - cdt * (isRush ? 16.0 : 5.8))
-                var pos = a.axisX ? a.x : a.z
+                var pos = prevPos
                 let mid = (a.minPos + a.maxPos) * 0.5
                 let halfRange = max(1, (a.maxPos - a.minPos) * 0.5)
                 let normDist = IsometricMath.clamp(abs(pos - mid) / halfRange, 0, 1)
@@ -2453,17 +2878,32 @@ final class TerraceScene: SKScene {
                     freezeMult = 1.0
                 }
                 let buzzerMult: CGFloat = (isRush && buzzerActive) ? 0.72 : 1.0
-                pos += a.dir * a.speed * railEase * freezeMult * buzzerMult * resumeRamp * cdt
+                let focusMult: CGFloat = (focusBracing && cfg.holdBrace && focusCharge > 0) ? 0.58 : 1.0
+                let windMult: CGFloat = cfg.speedWaveAmp > 0 ? (1.0 + sin(time * 3.1) * cfg.speedWaveAmp) : 1.0
+                pos += a.dir * a.speed * railEase * freezeMult * buzzerMult * focusMult * windMult * resumeRamp * cdt
 
                 if pos > a.maxPos {
                     pos = 2 * a.maxPos - pos
                     a.dir = -1
-                    if !rushAwaitFirstDrop { a.bounces += 1 }
+                    if !rushAwaitFirstDrop && !sprintAwaitFirstDrop { a.bounces += 1 }
                 } else if pos < a.minPos {
                     pos = 2 * a.minPos - pos
                     a.dir = 1
-                    if !rushAwaitFirstDrop { a.bounces += 1 }
+                    if !rushAwaitFirstDrop && !sprintAwaitFirstDrop { a.bounces += 1 }
                 }
+
+                // Harmonic Center-Crossing Heartbeat (subtle tone + selection haptic + golden ripple)
+                if let below = tower.last {
+                    let centerRef = a.axisX ? below.x : below.z
+                    let prevD = prevPos - centerRef
+                    let nextD = pos - centerRef
+                    if (prevD < 0 && nextD >= 0) || (prevD > 0 && nextD <= 0) {
+                        centerRipple = 1.0
+                        CourtyardAudioEngine.shared.playCenterPulse(isMist: cfg.mistCue, level: a.level)
+                        HapticsManager.shared.playCenterPulse(isMist: cfg.mistCue)
+                    }
+                }
+
                 if a.axisX { a.x = pos } else { a.z = pos }
                 active = a
                 if prevBounces == 0 && a.bounces > 0 && (a.kind == .keystone || (a.kind == .arch && pendingCantilever?.level == a.level - 1)) {
@@ -2777,6 +3217,8 @@ final class TerraceScene: SKScene {
     private func rebuildPedestal() {
         pedestalLayer.removeAllChildren()
         let pedDepth: CGFloat = 96
+        let bw: CGFloat = phase == .menu ? IsometricMath.baseSize : runBaseW
+        let bd: CGFloat = phase == .menu ? IsometricMath.baseSize : runBaseD
         let pal = SlabPalette(
             top: isLightTheme ? UIColor(hex: 0xE4D7C3) : UIColor(hex: 0x6C5C5D),
             top2: isLightTheme ? UIColor(hex: 0xD7C7B0) : UIColor(hex: 0x594B4F),
@@ -2785,19 +3227,20 @@ final class TerraceScene: SKScene {
             edge: UIColor(white: 1, alpha: isLightTheme ? 0.58 : 0.22)
         )
 
-        let mist = SKShapeNode(ellipseOf: CGSize(width: 310, height: 76))
+        let mistSpan = (bw + bd + 104) * 0.67
+        let mist = SKShapeNode(ellipseOf: CGSize(width: mistSpan, height: max(58, mistSpan * 0.245)))
         mist.fillColor = isLightTheme ? UIColor(hex: 0x5C4434).withAlphaComponent(0.14) : UIColor(hex: 0x100A16).withAlphaComponent(0.32)
         mist.strokeColor = .clear
         mist.position = worldPoint(0, -pedDepth - 30, 0)
         mist.zPosition = -10
         pedestalLayer.addChild(mist)
 
-        let lower = makeIsoBoxNode(w: 208, h: pedDepth - 24, d: 208, palette: pal, kind: .stone, balcony: false, garden: false, side: nil, overhang: 0, isPedestal: true)
+        let lower = makeIsoBoxNode(w: bw + 28, h: pedDepth - 24, d: bd + 28, palette: pal, kind: .stone, balcony: false, garden: false, side: nil, overhang: 0, isPedestal: true)
         lower.position = worldPoint(0, -pedDepth, 0)
         lower.zPosition = 0
         pedestalLayer.addChild(lower)
 
-        let apron = makeIsoBoxNode(w: 232, h: 24, d: 232, palette: pal, kind: .stone, balcony: false, garden: false, side: nil, overhang: 0, isPedestal: true)
+        let apron = makeIsoBoxNode(w: bw + 52, h: 24, d: bd + 52, palette: pal, kind: .stone, balcony: false, garden: false, side: nil, overhang: 0, isPedestal: true)
         apron.position = worldPoint(0, -24, 0)
         apron.zPosition = 10
         pedestalLayer.addChild(apron)
@@ -2806,11 +3249,15 @@ final class TerraceScene: SKScene {
     private func attachBaseCourtyardProps() {
         // Grounded Blender 3D Mediterranean courtyard props on front stone apron:
         // Placed at zPosition 18.0..18.3 (above Slab 1's walls [10..15.4]) so tall front-apron lantern/olive finials never clip behind Slab 1
+        let bw: CGFloat = tower.first?.w ?? runBaseW
+        let bd: CGFloat = tower.first?.d ?? runBaseD
+        let hx = bw * 0.5 + 14
+        let hz = bd * 0.5 + 14
         let baseProps: [(String, CGFloat, CGFloat, CGFloat)] = [
-            ("prop-olive",     -104,  94, 55),
-            ("prop-lantern",    104, -74, 52),
-            ("prop-urn",        104,  72, 39),
-            ("prop-flowerbox",  -10, 104, 39)
+            ("prop-olive",     -hx,  hz - 10, 55),
+            ("prop-lantern",    hx, -(hz - 30), 52),
+            ("prop-urn",        hx,  hz - 32, 39),
+            ("prop-flowerbox",  -10, hz, 39)
         ]
         for (idx, (asset, px, pz, h)) in baseProps.enumerated() {
             let prop = makeBlenderPropNode(named: asset, worldX: px, worldY: 0, worldZ: pz, targetHeight: h, animate: false)
@@ -3414,10 +3861,11 @@ final class TerraceScene: SKScene {
                 : (isLightTheme ? UIColor(hex: 0x9B4F1C) : UIColor(white: 1, alpha: 0.94))
             guideShapeNode.lineWidth = 2.5
 
-            if a.kind == .keystone && (below.w < IsometricMath.baseSize || below.d < IsometricMath.baseSize) {
-                let kGain: CGFloat = mode.rushSeconds > 0 ? 22 : 18
-                let ew = min(IsometricMath.baseSize, below.w + kGain) * 0.5
-                let ed = min(IsometricMath.baseSize, below.d + kGain) * 0.5
+            let cfg = activeRunConfig
+            if a.kind == .keystone && (below.w < runBaseW || below.d < runBaseD) {
+                let kGain: CGFloat = cfg.rushSeconds > 0 ? 22 : 18
+                let ew = min(runBaseW, below.w + kGain) * 0.5
+                let ed = min(runBaseD, below.d + kGain) * 0.5
                 let gp = CGMutablePath()
                 gp.addLines(between: [worldPoint(below.x - ew, y, below.z - ed), worldPoint(below.x + ew, y, below.z - ed), worldPoint(below.x + ew, y, below.z + ed), worldPoint(below.x - ew, y, below.z + ed)])
                 gp.closeSubpath()
@@ -3448,10 +3896,11 @@ final class TerraceScene: SKScene {
             guideShapeNode.path = nil
         }
 
-        if mode.hasHotDrop && a.bounces == 0 {
+        let cfg = activeRunConfig
+        if cfg.hasHotDrop && a.bounces == 0 {
             let frenzy = isRush && frenzyLeft > 0
             let fever = isRush && solarFever && frenzy
-            let otFrenzy = frenzy && (overtimeTriggered || timeLeft <= mode.overtimeSeconds)
+            let otFrenzy = frenzy && (overtimeTriggered || timeLeft <= cfg.overtimeSeconds)
             let goldenHour = !isRush && hotChain >= 6
             let sunlitRhythm = !isRush && hotChain >= 3
             let hw = a.w * 0.5, hd = a.d * 0.5
@@ -3496,6 +3945,79 @@ final class TerraceScene: SKScene {
             }
         } else {
             hotGlintNode.path = nil
+        }
+
+        // Twilight Mist — 3 feathery drifting luminous lavender-pearl cloud wisps veiling the center seam
+        if cfg.mistCue {
+            let centerPt = worldPoint(below.x, y + 8, below.z)
+            let span = max(below.w, below.d) * 0.76
+            if mistOverlayNode.children.count != 3 {
+                mistOverlayNode.removeAllChildren()
+                let specs: [(CGFloat, CGFloat, CGFloat)] = [
+                    (0.68, 0.28, 0.24),
+                    (0.56, 0.24, 0.30),
+                    (0.46, 0.20, 0.22)
+                ]
+                for (i, spec) in specs.enumerated() {
+                    let puff = SKShapeNode(ellipseOf: CGSize(width: span * spec.0 * 2.0, height: span * spec.1 * 2.0))
+                    puff.fillColor = UIColor(red: 0.86, green: 0.83, blue: 0.96, alpha: spec.2)
+                    puff.strokeColor = .clear
+                    puff.name = "mistPuff_\(i)"
+                    mistOverlayNode.addChild(puff)
+                }
+            }
+            let drift: CGFloat = UIAccessibility.isReduceMotionEnabled ? 0 : sin(time * 0.95) * 9.0
+            let driftB: CGFloat = UIAccessibility.isReduceMotionEnabled ? 0 : cos(time * 0.72) * 7.0
+            let offsets: [CGPoint] = [
+                CGPoint(x: centerPt.x - 16 + drift, y: centerPt.y + 5),
+                CGPoint(x: centerPt.x + 14 - driftB, y: centerPt.y - 4),
+                CGPoint(x: centerPt.x + drift * 0.5, y: centerPt.y + 10)
+            ]
+            for (i, child) in mistOverlayNode.children.enumerated() where i < offsets.count {
+                child.position = offsets[i]
+            }
+        } else if !mistOverlayNode.children.isEmpty {
+            mistOverlayNode.removeAllChildren()
+        }
+
+        // Harmonic Center-Crossing Ripple — soft golden halo expanding on center pass
+        if centerRipple > 0.02 && !UIAccessibility.isReduceMotionEnabled {
+            let t = 1.0 - centerRipple
+            let cPt = worldPoint(below.x, y + 2, below.z)
+            let rx = (18 + t * 44) * (cfg.mistCue ? 1.25 : 0.95)
+            let ry = rx * 0.44
+            let rect = CGRect(x: cPt.x - rx, y: cPt.y - ry, width: rx * 2, height: ry * 2)
+            centerRippleNode.path = CGPath(ellipseIn: rect, transform: nil)
+            centerRippleNode.fillColor = .clear
+            let alpha = centerRipple * (cfg.mistCue ? 0.85 : 0.46)
+            centerRippleNode.strokeColor = cfg.mistCue
+                ? UIColor(hex: 0xFFE699, alpha: alpha)
+                : (isLightTheme ? UIColor(hex: 0xB8621B, alpha: alpha) : UIColor(hex: 0xFFE296, alpha: alpha))
+            centerRippleNode.lineWidth = cfg.mistCue ? 2.4 : 1.6
+        } else {
+            centerRippleNode.path = nil
+        }
+
+        // Breath Focus — warm golden outline around active slab while bracing
+        if focusBracing && cfg.holdBrace {
+            let hw = a.w * 0.5 + 3, hd = a.d * 0.5 + 3
+            let ay = a.y + activeLift + IsometricMath.slabHeight + 1.0
+            let fp = CGMutablePath()
+            fp.addLines(between: [
+                worldPoint(a.x - hw, ay, a.z - hd),
+                worldPoint(a.x + hw, ay, a.z - hd),
+                worldPoint(a.x + hw, ay, a.z + hd),
+                worldPoint(a.x - hw, ay, a.z + hd)
+            ])
+            fp.closeSubpath()
+            focusHaloNode.path = fp
+            focusHaloNode.fillColor = .clear
+            focusHaloNode.strokeColor = isLightTheme
+                ? UIColor(hex: 0xC86B19, alpha: 0.78)
+                : UIColor(hex: 0xFFE08C, alpha: 0.84)
+            focusHaloNode.lineWidth = 2.4
+        } else {
+            focusHaloNode.path = nil
         }
     }
 
@@ -3569,7 +4091,8 @@ final class TerraceScene: SKScene {
     private func computeBaseZoom() -> CGFloat {
         let w = max(320, size.width)
         let h = max(320, size.height)
-        let fitW = (w * 0.90) / (IsometricMath.baseSize * 2.75 * IsometricMath.cos30)
+        let refDim = phase == .menu ? IsometricMath.baseSize : max(IsometricMath.baseSize * 0.85, max(runBaseW, runBaseD))
+        let fitW = (w * 0.90) / (refDim * 2.75 * IsometricMath.cos30)
         let fitH = (h * 0.60) / (IsometricMath.slabHeight * 14)
         return IsometricMath.clamp(min(fitW, fitH), 0.44, 1.14)
     }
@@ -3602,7 +4125,7 @@ final class TerraceScene: SKScene {
             maxIY = max(maxIY, goalIY)
         }
         let spanH = max(240, (maxIY - minIY) + 120)
-        let spanW = max(IsometricMath.baseSize * 1.8, maxIX - minIX + 48)
+        let spanW = max(max(runBaseW, runBaseD) * 1.8, maxIX - minIX + 48)
         targetZoom = IsometricMath.clamp(min(computeBaseZoom(), availH / spanH, (w * 0.88) / spanW), 0.14, 1.04)
         targetCamX = (minIX + maxIX) * 0.5
         targetCamY = (minIY + maxIY) * 0.5
@@ -3746,6 +4269,9 @@ final class TerraceScene: SKScene {
             }
 
             let pedDepth: CGFloat = 96
+            let cardBaseW = tower.first?.w ?? IsometricMath.baseSize
+            let cardBaseD = tower.first?.d ?? IsometricMath.baseSize
+            let cardMaxDim = max(cardBaseW, cardBaseD)
             var minIX = CGFloat.infinity, maxIX = -CGFloat.infinity
             var minIY = CGFloat.infinity, maxIY = -CGFloat.infinity
             for s in tower {
@@ -3756,9 +4282,9 @@ final class TerraceScene: SKScene {
                 minIX = min(minIX, ix - hs); maxIX = max(maxIX, ix + hs)
                 minIY = min(minIY, iyTop);   maxIY = max(maxIY, iyBot)
             }
-            let pedHs = (IsometricMath.baseSize + 56) * IsometricMath.cos30
+            let pedHs = (cardMaxDim + 56) * IsometricMath.cos30
             minIX = min(minIX, -pedHs); maxIX = max(maxIX, pedHs)
-            maxIY = max(maxIY, pedDepth + (IsometricMath.baseSize + 54) * 0.52)
+            maxIY = max(maxIY, pedDepth + (cardMaxDim + 54) * 0.52)
 
             let availTop: CGFloat = 415
             let availBot: CGFloat = 1265
@@ -3799,7 +4325,7 @@ final class TerraceScene: SKScene {
 
             // Floating sky-island soft mist beneath plinth
             let mistPt = proj(0, -pedDepth - 30, 0)
-            let mistRx = (IsometricMath.baseSize + 54) * 0.85 * zScale
+            let mistRx = (cardMaxDim + 54) * 0.85 * zScale
             let mistRy = mistRx * 0.24
             cg.setFillColor((isLightTheme ? UIColor(hex: 0x5C4434) : UIColor(hex: 0x100A16)).withAlphaComponent(isLightTheme ? 0.14 : 0.32).cgColor)
             cg.fillEllipse(in: CGRect(x: mistPt.x - mistRx, y: mistPt.y - mistRy, width: mistRx * 2, height: mistRy * 2))
@@ -4121,9 +4647,11 @@ final class TerraceScene: SKScene {
                 right: isLightTheme ? UIColor(hex: 0xAA9882) : UIColor(hex: 0x3A2F38),
                 edge: UIColor(white: 1, alpha: isLightTheme ? 0.58 : 0.22)
             )
-            drawCardBox(x: 0, y: -pedDepth, z: 0, w: IsometricMath.baseSize + 28, h: pedDepth - 24, d: IsometricMath.baseSize + 28, pal: pedPal, isPedestal: true)
-            drawCardBox(x: 0, y: -24, z: 0, w: IsometricMath.baseSize + 52, h: 24, d: IsometricMath.baseSize + 52, pal: pedPal, isPedestal: true)
+            drawCardBox(x: 0, y: -pedDepth, z: 0, w: cardBaseW + 28, h: pedDepth - 24, d: cardBaseD + 28, pal: pedPal, isPedestal: true)
+            drawCardBox(x: 0, y: -24, z: 0, w: cardBaseW + 52, h: 24, d: cardBaseD + 52, pal: pedPal, isPedestal: true)
 
+            let cardHx = cardBaseW * 0.5 + 14
+            let cardHz = cardBaseD * 0.5 + 14
             let basePropAfterIdx = min(1, max(0, tower.count - 1))
             for (idx, s) in tower.enumerated() {
                 if idx > 0 {
@@ -4135,10 +4663,10 @@ final class TerraceScene: SKScene {
                     drawCardLedgeProps(lower: tower[idx - 1], upper: s, frontOnly: true)
                 }
                 if idx == basePropAfterIdx {
-                    drawCardProp(named: "prop-olive",     wx: -104, wy: 0, wz:  94, targetH: 55)
-                    drawCardProp(named: "prop-lantern",   wx:  104, wy: 0, wz: -74, targetH: 52)
-                    drawCardProp(named: "prop-urn",       wx:  104, wy: 0, wz:  72, targetH: 39)
-                    drawCardProp(named: "prop-flowerbox", wx:  -10, wy: 0, wz: 104, targetH: 39)
+                    drawCardProp(named: "prop-olive",     wx: -cardHx, wy: 0, wz:  cardHz - 10, targetH: 55)
+                    drawCardProp(named: "prop-lantern",   wx:  cardHx, wy: 0, wz: -(cardHz - 30), targetH: 52)
+                    drawCardProp(named: "prop-urn",       wx:  cardHx, wy: 0, wz:  cardHz - 32, targetH: 39)
+                    drawCardProp(named: "prop-flowerbox", wx:  -10,    wy: 0, wz:  cardHz, targetH: 39)
                 }
             }
 

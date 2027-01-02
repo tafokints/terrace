@@ -268,9 +268,11 @@ final class PersistenceManager {
     var selectedMode: GameMode {
         get {
             let raw = defaults.string(forKey: "terrace_mode") ?? ""
-            return GameMode(rawValue: raw) ?? .monument
+            let parsed = GameMode(rawValue: raw) ?? .monument
+            return parsed == .level ? .monument : parsed
         }
         set {
+            guard newValue != .level else { return }
             defaults.set(newValue.rawValue, forKey: "terrace_mode")
         }
     }
@@ -453,11 +455,11 @@ final class PersistenceManager {
 
     private func savedRunKey(for mode: GameMode) -> String? {
         switch mode {
-        case .monument: return "terrace_saved_run_v1"
-        case .daily:    return "terrace_saved_daily_v1"
-        case .pure:     return "terrace_saved_pure_v1"
-        case .zen:      return "terrace_saved_zen_v1"
-        case .rush:     return nil
+        case .monument:                 return "terrace_saved_run_v1"
+        case .daily:                    return "terrace_saved_daily_v1"
+        case .pure:                     return "terrace_saved_pure_v1"
+        case .zen:                      return "terrace_saved_zen_v1"
+        case .rush, .timeattack, .level: return nil
         }
     }
 
@@ -557,6 +559,9 @@ final class PersistenceManager {
         cadence: DailyCadenceConfig?,
         dateKey: String? = nil
     ) -> (rank: Int, earnedNewLaurel: Bool, newlyUnlocked: [String]) {
+        if mode == .timeattack || mode == .level {
+            return (0, false, [])
+        }
         let targetDate = (dateKey.flatMap { DailyRNG.isValidDateKey($0) ? $0 : nil }) ?? DailyRNG.dateKey()
         let rank = LaurelRank.compute(mode: mode, score: score, cadence: cadence)
         var earnedNewLaurel = false
@@ -831,5 +836,96 @@ final class PersistenceManager {
                 cloud.synchronize()
             }
         }
+    }
+
+    // MARK: - Time Attack (Sprint) & Courtyard Blueprints Persistence
+
+    var bestTimeAttack: Double {
+        let local = defaults.double(forKey: "terrace_best_time_timeattack")
+        let remote = iCloudSyncEnabled ? cloud.double(forKey: "terrace_best_time_timeattack") : 0
+        let validLocal = local > 0 ? local : .infinity
+        let validRemote = remote > 0 ? remote : .infinity
+        let best = min(validLocal, validRemote)
+        return best.isFinite ? best : 0
+    }
+
+    func setBestTimeAttack(_ seconds: Double) {
+        guard seconds > 0 && seconds.isFinite else { return }
+        let prev = bestTimeAttack
+        guard prev <= 0 || seconds < prev else { return }
+        defaults.set(seconds, forKey: "terrace_best_time_timeattack")
+        if iCloudSyncEnabled {
+            cloud.set(seconds, forKey: "terrace_best_time_timeattack")
+            cloud.synchronize()
+        }
+    }
+
+    var timeAttackSplits: [SprintSplit] {
+        get {
+            guard let data = defaults.data(forKey: "terrace_splits_timeattack"),
+                  let arr = try? JSONDecoder().decode([SprintSplit].self, from: data) else { return [] }
+            return arr
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue) {
+                defaults.set(data, forKey: "terrace_splits_timeattack")
+            }
+        }
+    }
+
+    var blueprintProgress: [String: BlueprintProgressRecord] {
+        let local: [String: BlueprintProgressRecord] = defaults.data(forKey: "terrace_blueprints_v1")
+            .flatMap { try? JSONDecoder().decode([String: BlueprintProgressRecord].self, from: $0) } ?? [:]
+        let remote: [String: BlueprintProgressRecord] = iCloudSyncEnabled
+            ? (cloud.data(forKey: "terrace_blueprints_v1").flatMap { try? JSONDecoder().decode([String: BlueprintProgressRecord].self, from: $0) } ?? [:])
+            : [:]
+        var merged = local
+        for (id, rRec) in remote {
+            if let lRec = merged[id] {
+                let bestT: Double
+                if lRec.bestTime > 0 && rRec.bestTime > 0 { bestT = min(lRec.bestTime, rRec.bestTime) }
+                else { bestT = max(lRec.bestTime, rRec.bestTime) }
+                merged[id] = BlueprintProgressRecord(stars: max(lRec.stars, rRec.stars), bestTime: bestT)
+            } else {
+                merged[id] = rRec
+            }
+        }
+        return merged
+    }
+
+    @discardableResult
+    func recordBlueprintClear(levelId: String, stars: Int, elapsed: Double, hasTimeLimit: Bool) -> Bool {
+        var map = blueprintProgress
+        let prev = map[levelId] ?? BlueprintProgressRecord(stars: 0, bestTime: 0)
+        let newStars = max(prev.stars, max(1, min(3, stars)))
+        let newBestTime: Double
+        if hasTimeLimit && elapsed > 0 {
+            newBestTime = prev.bestTime > 0 ? min(prev.bestTime, elapsed) : elapsed
+        } else {
+            newBestTime = prev.bestTime
+        }
+        let improved = newStars > prev.stars || (hasTimeLimit && newBestTime > 0 && (prev.bestTime <= 0 || newBestTime < prev.bestTime)) || prev.stars == 0
+        map[levelId] = BlueprintProgressRecord(stars: newStars, bestTime: newBestTime)
+        if let data = try? JSONEncoder().encode(map) {
+            defaults.set(data, forKey: "terrace_blueprints_v1")
+            if iCloudSyncEnabled {
+                cloud.set(data, forKey: "terrace_blueprints_v1")
+                cloud.synchronize()
+            }
+        }
+        return improved
+    }
+
+    func blueprintStatsSummary() -> (cleared: Int, stars: Int, total: Int) {
+        let map = blueprintProgress
+        var cleared = 0
+        var stars = 0
+        for bp in BlueprintLevel.all {
+            if let rec = map[bp.id], rec.stars > 0 {
+                cleared += 1
+                stars += rec.stars
+            }
+        }
+        return (cleared, stars, BlueprintLevel.all.count)
     }
 }
