@@ -582,7 +582,7 @@ enum ResultCardBuilder {
             return "\(header)\n\(rivalLine)\(stats.joined(separator: " / "))\n\(silhouette)"
         }
 
-        var comps = URLComponents(string: "https://terracegame.app/")!
+        var comps = URLComponents(string: "https://tafokints.github.io/terrace/")!
         var items: [URLQueryItem] = [
             URLQueryItem(name: "mode", value: mode.rawValue),
             URLQueryItem(name: "beat", value: "\(score)"),
@@ -596,7 +596,7 @@ enum ResultCardBuilder {
             items.append(URLQueryItem(name: "by", value: cleanName))
         }
         comps.queryItems = items
-        let link = comps.url?.absoluteString ?? "https://terracegame.app/?mode=\(mode.rawValue)&beat=\(score)&h=\(stories)"
+        let link = comps.url?.absoluteString ?? "https://tafokints.github.io/terrace/?mode=\(mode.rawValue)&beat=\(score)&h=\(stories)"
 
         return "\(header)\n\(rivalLine)\(stats.joined(separator: " / "))\n\(silhouette)\nCan you beat \(score)?\n\(link)"
     }

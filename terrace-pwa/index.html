@@ -12,17 +12,17 @@
   <meta name="apple-mobile-web-app-title" content="TERRACE" />
   <meta id="meta-theme-color" name="theme-color" content="#231d31" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://terracegame.app/" />
-  <meta property="og:title" content="TERRACE — Cozy Mediterranean Architectural Stacker" />
-  <meta property="og:description" content="Build sun-drenched Mediterranean towers, cantilevered courtyard gardens, and Rush 25 speed towers — one thumb, zero popups, 100% offline." />
-  <meta property="og:image" content="https://terracegame.app/og-image.png" />
+  <meta property="og:url" content="https://tafokints.github.io/terrace/" />
+  <meta property="og:title" content="TERRACE — Cozy One-Tap Tower Stacker" />
+  <meta property="og:description" content="Stack sunlit courtyard towers, overhang pale arches for balconies, and beat the 25-second Rush clock — one thumb, zero ads, 100% offline." />
+  <meta property="og:image" content="https://tafokints.github.io/terrace/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="TERRACE isometric Mediterranean architectural tower diorama framed on warm letterpress cream stationery" />
+  <meta property="og:image:alt" content="TERRACE isometric architectural tower illustration on warm limestone cream stationery" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="TERRACE — Cozy Mediterranean Architectural Stacker" />
-  <meta name="twitter:description" content="Play today's shared Daily Tower, No-Fail Zen, or a frenetic 25-second Rush blitz in one thumb. Zero popups, 100% offline." />
-  <meta name="twitter:image" content="https://terracegame.app/og-image.png" />
+  <meta name="twitter:title" content="TERRACE — Cozy One-Tap Tower Stacker" />
+  <meta name="twitter:description" content="Play today's shared Daily Tower, Calm Flow Zen, or a 25-second Rush sprint with one thumb. Zero ads, 100% offline." />
+  <meta name="twitter:image" content="https://tafokints.github.io/terrace/og-image.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
@@ -2160,7 +2160,7 @@
           <button id="btn-challenge-dismiss" type="button" class="challenge-dismiss-btn" aria-label="Dismiss challenge target" title="Dismiss challenge">&times;</button>
         </div>
         <p id="start-subtitle" class="mode-cue">
-          Tap to stack, offset pale arches for balconies
+          Tap to stack, overhang pale arches for balconies
         </p>
 
         <button id="btn-continue-run" type="button" class="hidden continue-run-btn pointer-auto" data-no-drop="true">
@@ -2292,7 +2292,7 @@
           </div>
         </div>
         <div class="folio-sticky-footer">
-          <button id="btn-guide-close" type="button" class="btn-stamp btn-stamp-full">Back to Courtyard</button>
+          <button id="btn-guide-close" type="button" class="btn-stamp btn-stamp-full">Done</button>
         </div>
       </div>
     </section>
@@ -7479,7 +7479,7 @@
             }
           }
         } else if (modeKey === 'monument' && getBest('monument') === 0) {
-          startSubtitle.textContent = 'Tap to stack, offset pale arches for balconies';
+          startSubtitle.textContent = 'Tap to stack, overhang pale arches for balconies';
         } else {
           startSubtitle.textContent = MODES[modeKey].subtitle;
         }
@@ -7612,11 +7612,18 @@
         if (!folioStyleGrid) return;
         const focusedSwatch = document.activeElement && document.activeElement.closest && document.activeElement.closest('.style-swatch[data-style-id]');
         const focusedStyleId = (focusedSwatch && folioStyleGrid.contains(focusedSwatch)) ? focusedSwatch.dataset.styleId : null;
+        const allUnlocked = styleMeta.unlocked.length >= ARCH_STYLES.length;
+        const tabCourtyard = document.getElementById('folio-tab-courtyard');
+        if (tabCourtyard) tabCourtyard.textContent = `Styles (${styleMeta.unlocked.length}/${ARCH_STYLES.length})`;
         folioLaurelCount.textContent = `${plural(laurelMeta.totalCount, 'laurel', 'laurels')} earned`;
         if (folioLaurelLegend) {
-          const todayOlive = getDailyOliveThreshold(getDateKey());
-          const dShift = todayOlive - 42;
-          folioLaurelLegend.textContent = `Laurels at 25/50/85/135 (Monument/Pure), ${22 + dShift}/${todayOlive}/${75 + dShift}/${115 + dShift} (today’s Daily), or 80/140/220/300 (Rush). Tap locked stone to preview.`;
+          if (allUnlocked) {
+            folioLaurelLegend.textContent = 'All 6 architectural stone palettes unlocked. Tap any stone to equip.';
+          } else {
+            const todayOlive = getDailyOliveThreshold(getDateKey());
+            const dShift = todayOlive - 42;
+            folioLaurelLegend.textContent = `Laurels at 25/50/85/135 (Monument/Pure), ${22 + dShift}/${todayOlive}/${75 + dShift}/${115 + dShift} (today’s Daily), or 80/140/220/300 (Rush). Tap locked stone to preview.`;
+          }
         }
         folioStyleGrid.innerHTML = ARCH_STYLES.map((st) => {
           const unlocked = styleMeta.unlocked.includes(st.id);
@@ -7628,7 +7635,7 @@
           }).join('');
           const status = previewing
             ? `Preview — ${st.hint}`
-            : (active ? 'Active' : (unlocked ? 'Tap to equip' : st.hint));
+            : (active ? 'Equipped' : (unlocked ? 'Tap to equip' : st.hint));
           const lockMark = unlocked ? '' : `<span class="style-swatch-lock" aria-hidden="true">${previewing ? EYE_SVG : LOCK_SVG}</span>`;
           return `<button type="button" class="style-swatch${active ? ' active' : ''}${previewing ? ' previewing' : ''}${unlocked ? '' : ' locked'}" data-style-id="${st.id}" aria-pressed="${(active || previewing) ? 'true' : 'false'}">
             <span class="style-swatch-bar">${bars}</span>
@@ -8039,16 +8046,25 @@
         g.globalAlpha = 1;
         g.fillText(botLabel, 0, 18, w - 30);
 
-        // Subtle circular postal cancel mark overlapping bottom-left corner
-        g.globalAlpha = isLightTheme ? 0.30 : 0.34;
+        // Authentic circular postmark ring + subtle wavy cancel lines crossing bottom-left edge of stamp
+        g.globalAlpha = isLightTheme ? 0.38 : 0.44;
         g.strokeStyle = isLightTheme ? '#3c2a1e' : '#f7ead6';
-        g.lineWidth = 2;
+        g.lineWidth = 2.2;
         g.beginPath();
-        g.arc(-hw - 4, hh - 8, 28, -0.9, 1.4);
+        g.arc(-hw + 12, hh - 8, 28, -1.25, 1.35);
         g.stroke();
+        g.lineWidth = 1.6;
         g.beginPath();
-        g.arc(-hw - 4, hh - 8, 21, -0.9, 1.4);
+        g.arc(-hw + 12, hh - 8, 20, -1.25, 1.35);
         g.stroke();
+        for (let wIdx = 0; wIdx < 3; wIdx++) {
+          const wy = hh - 16 + wIdx * 7;
+          g.beginPath();
+          g.moveTo(-hw - 16, wy);
+          g.quadraticCurveTo(-hw - 4, wy - 3.5, -hw + 8, wy);
+          g.quadraticCurveTo(-hw + 20, wy + 3.5, -hw + 32, wy);
+          g.stroke();
+        }
         g.restore();
       }
 
@@ -8136,7 +8152,7 @@
         off.height = ph;
         const g = off.getContext('2d');
 
-        renderSkyAndAtmosphere(g, pw, ph, state.stories, state.stories * SLAB_HEIGHT * 0.5, state.time, true, mat);
+        renderSkyAndAtmosphere(g, pw, ph, state.stories, state.stories * SLAB_HEIGHT * 0.5, state.time, false, mat);
 
         const pedDepth = 96;
         let minIX = Infinity, maxIX = -Infinity, minIY = Infinity, maxIY = -Infinity;
@@ -8372,8 +8388,8 @@
         g.fillStyle = muted;
         g.font = `700 19px ${CANVAS_FONT_UI}`;
         const colophon = (state.score > 0 && modeKey !== 'zen')
-          ? `CAN YOU BEAT ${state.score} ${state.score === 1 ? 'PT' : 'PTS'}? — TERRACEGAME.APP`
-          : (modeKey === 'zen' ? 'TERRACE — CALM ZEN SANCTUARY' : 'TERRACE — TERRACEGAME.APP');
+          ? `CAN YOU BEAT ${state.score} ${state.score === 1 ? 'PT' : 'PTS'}?  ·  TERRACE`
+          : (modeKey === 'zen' ? 'TERRACE  ·  CALM ZEN SANCTUARY' : 'TERRACE  ·  COURTYARD EDITION');
         drawTrackedCenterText(g, colophon, pw * 0.5, 1646, 3.0);
         g.restore();
 

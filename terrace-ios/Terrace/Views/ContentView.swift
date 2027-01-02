@@ -1675,7 +1675,7 @@ struct ContentView: View {
         .alert("Contact Support", isPresented: $showSupportAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Mail isn't configured on this device. support@terracegame.app has been copied to your clipboard.")
+            Text("Could not open browser automatically. https://tafokints.github.io/terrace/support.html has been copied to your clipboard.")
         }
     }
 
@@ -1715,7 +1715,7 @@ struct ContentView: View {
                         .font(TerraceFont.uiBold(15))
                         .foregroundStyle(theme.paperInk)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Use Reset Local Data in Courtyard Folio at any time to wipe all local scores, streaks, styles, and saved runs. For support, visit terracegame.app/support.html or email support@terracegame.app.")
+                    Text("Use Reset Local Data in Courtyard Folio at any time to wipe all local scores, streaks, styles, and saved runs. For support, visit tafokints.github.io/terrace/support.html.")
                         .font(TerraceFont.uiMedium(13.5))
                         .foregroundStyle(theme.paperInkSoft)
                 }
@@ -2579,15 +2579,15 @@ struct ContentView: View {
                             .buttonStyle(.plain)
 
                             Button {
-                                if let url = URL(string: "mailto:support@terracegame.app") {
+                                if let url = URL(string: "https://tafokints.github.io/terrace/support.html") {
                                     openURL(url) { accepted in
                                         if !accepted {
-                                            UIPasteboard.general.string = "support@terracegame.app"
+                                            UIPasteboard.general.string = "https://tafokints.github.io/terrace/support.html"
                                             showSupportAlert = true
                                         }
                                     }
                                 } else {
-                                    UIPasteboard.general.string = "support@terracegame.app"
+                                    UIPasteboard.general.string = "https://tafokints.github.io/terrace/support.html"
                                     showSupportAlert = true
                                 }
                             } label: {

@@ -4462,9 +4462,9 @@ final class TerraceScene: SKScene {
             if mode == .zen {
                 colophonText = "TERRACE — CALM ZEN SANCTUARY"
             } else if score > 0 {
-                colophonText = "CAN YOU BEAT \(score) \(score == 1 ? "PT" : "PTS")? — TERRACEGAME.APP"
+                colophonText = "CAN YOU BEAT \(score) \(score == 1 ? "PT" : "PTS")?  ·  TERRACE"
             } else {
-                colophonText = "TERRACE — TERRACEGAME.APP"
+                colophonText = "TERRACE  ·  COURTYARD EDITION"
             }
             let colophonAttr = NSAttributedString(
                 string: colophonText,

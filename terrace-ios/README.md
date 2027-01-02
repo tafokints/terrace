@@ -24,7 +24,7 @@ Universal native iPhone & iPad implementation of **TERRACE v36** engineered for 
 3. In Xcode → **Signing & Capabilities**:
    - Select your Apple Developer Team and customize `PRODUCT_BUNDLE_IDENTIFIER` (`io.github.tafokints.terrace`) if needed.
    - Verify **Game Center**, **iCloud (Key-Value Storage)**, **Associated Domains** (`applinks:tafokints.github.io`), and **Declared Age Range** capabilities are checked.
-   - Before live release: replace `TEAMID` in `terrace-pwa/.well-known/apple-app-site-association` with your 10-character Apple Developer Team ID and host `terrace-pwa/privacy.html` & `terrace-pwa/support.html` over HTTPS for your App Store Connect Privacy Policy and Support URLs.
+   - `terrace-pwa/.well-known/apple-app-site-association` is configured for `YBS2GDU43A.io.github.tafokints.terrace` (host at `https://tafokints.github.io/.well-known/apple-app-site-association` in the user root repo for Universal Links), and `privacy.html` & `support.html` are hosted live on HTTPS GitHub Pages at `https://tafokints.github.io/terrace/`.
    - `Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, `PrivacyInfo.xcprivacy`, `ITSAppUsesNonExemptEncryption = false`, and all 5 OFL fonts are already bundled.
 4. Connect your iPhone or iPad and hit **Run (⌘R)**.
 

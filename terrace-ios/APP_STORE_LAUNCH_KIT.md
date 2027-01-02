@@ -4,7 +4,7 @@ Everything required to submit **TERRACE** (`v1.0.0`, build `1`, codebase `v36`) 
 
 ---
 
-## 1. Favorable App Store Name, Subtitle & Store Copy (Copy-Paste Ready)
+## 1. Recommended App Store Name, Subtitle & Store Copy (Copy-Paste Ready)
 
 All limits are verified against Apple's App Store Connect constraints (Name ≤ 30 chars, Subtitle ≤ 30 chars, Promotional Text ≤ 170 chars, Keywords ≤ 100 bytes, Description ≤ 4,000 chars).
 
@@ -16,63 +16,75 @@ All limits are verified against Apple's App Store Connect constraints (Name ≤ 
 
 ### Subtitle (30-char limit)
 ```text
-Cozy Daily & 25s Rush Puzzle
+Cozy One-Tap Block Drop
 ```
-*(28 chars — zero duplicate words with the Title; indexes `Cozy`, `Daily`, `Rush`, `Puzzle`.)*
+*(23 chars — zero duplicate words with the Title or Categories; indexes `Cozy`, `One-Tap`, `Block`, `Drop`.)*
 
 ### Promotional Text (170-char limit, editable anytime without a new build)
 ```text
-Stack sun-warmed stone towers with one thumb. Play today's shared Daily Tower, chase 25-second Solar Fever in Rush 25, or unwind in no-fail Zen. Zero ads, 100% offline.
+Stack sunlit stone with one thumb. Play today's shared Daily Tower, beat the 25-second Rush clock, or unwind in no-fail Calm Zen. Zero ads, 100% offline.
 ```
-*(168 chars)*
+*(153 chars)*
 
 ### Keywords Field (100-byte limit — comma-separated, no spaces, zero duplicates with Name/Subtitle/Categories)
 ```text
-block,stacking,zen,relaxing,offline,thumb,architect,mediterranean,courtyard,balcony,timing,calm,iso
+stack,puzzle,builder,daily,zen,relaxing,offline,isometric,minimal,timing,reflex,endless,balance,sky
 ```
-*(99 bytes — intentionally omits `terrace`, `tower`, `stacker`, `cozy`, `daily`, `rush`, `puzzle`, `arcade`, `game`, and `games` because Apple already indexes those from your Name, Subtitle, and Categories.)*
+*(99 bytes — intentionally omits `terrace`, `tower`, `stacker`, `cozy`, `one`, `tap`, `block`, `drop`, `arcade`, `casual`, `game`, and `games` because Apple already indexes those from your Name, Subtitle, and Categories. Unlocks `block puzzle`, `tower builder`, `balance tower`, `sky stack`, `daily puzzle`, and `offline puzzle`.)*
 
 ### Categories
 - **Primary Category:** `Games` → `Arcade`
-- **Secondary Category:** `Games` → `Puzzle`
+- **Secondary Category:** `Games` → `Casual`
 
 ### Full App Store Description (under 4,000 chars)
 ```text
-Build sun-drenched Mediterranean towers one satisfying tap at a time.
+Drop stone slabs into place with a single tap and build your tower into the clouds.
 
-TERRACE is a tactile architectural stacker crafted for one-thumb play on iPhone and iPad. Drop warm travertine slabs into alignment, cantilever leafy courtyard balconies to earn extra breathing room, and crown every tenth story with a Gilded Keystone.
+Terrace is a one-thumb timing game made for two-minute waits or unhurried nights on iPhone and iPad. Land slabs dead-center to keep your footprint wide. Hang pale arches off the edge to sprout cantilevered balconies, then climb to every 10th story for a gilded keystone that widens your terrace back out.
 
-FOUR WAYS TO BUILD
-• Monument — Endless vertical climb with crisp stone physics, Floor-3 Sun-Span arches, Double-Loggia ledges, and Horizon Ribbons marking your best runs in the sky.
-• Rush 25 — A frantic 25-second score sprint. Chain first-pass Perfects to ignite ×3 Frenzy, strike Coral Fiesta and Freeze targets for ×4 / ×8 Solar Fever, and nail a last-second Final Bell buzzer beater.
-• Daily Tower — One shared tower worldwide every day (00:00 UTC). Chase Clay, Olive, Gilded, and Cypress Laurels, build a streak, and earn a 1-day Siesta Grace shield when you reach Olive Laurel.
-• Calm Flow Zen & Pure Precision — Toggle no-fail Zen inside Courtyard Folio for a quiet, unhurried build, or switch on Pure Precision for classic high-stakes stacking with no arches.
+FIVE WAYS TO PLAY
 
-COLLECT, CUSTOMIZE & SHARE
-• Courtyard Folio — Unlock 5 architectural stone palettes (Santorini Cobalt, Provence Lavender, Kyoto Cedar, Cinque Terre Citrus, Marrakech Riad) through gameplay milestones—no paywalls, no loot boxes.
-• 7-Day Skyline Keepsake — Your recent towers linger softly along the courtyard horizon.
-• Monument Postcards — Export crisp 9:16 story postcards of your tower or copy a 5-row vertical silhouette challenge link to dare friends to beat your height.
+• Monument
+Climb as high as your timing holds. Offset pale arches for balcony bonuses and pass floating sky markers showing your personal bests. Pause mid-tower anytime.
 
-CRAFTED FOR iPHONE & iPAD
-• Silky 120Hz ProMotion animation and bespoke Core Haptics envelopes for every stone thud, shear, balcony bloom, and keystone chime.
-• Procedural courtyard acoustic synthesizer that respects your silent switch and lets your own music or podcasts keep playing.
-• Optional iCloud progress sync across your Apple devices and Game Center leaderboards for Monument, Daily, Rush 25, and Pure.
-• Full VoiceOver, Reduce Motion, and high-contrast Icon Cue support.
+• Rush 25
+Twenty-five seconds on the clock. Chain quick center drops to push multipliers up to ×8, freeze the timer on Aegean Freeze slabs, and sneak one last drop in before the Final Bell.
 
-NO ADS. NO POPUPS. 100% OFFLINE.
-TERRACE asks for no account, shows zero ads, includes zero third-party analytics or tracking SDKs, and plays anywhere—on a flight, on the train, or in a quiet five-minute break.
+• Daily Tower
+Everyone plays the exact same tower each day (resets at midnight UTC). Earn Clay, Olive, Gilded, or Cypress Laurels to build your streak. Reach Olive Laurel or higher to arm a 1-day Siesta Grace shield in case you miss a day.
+
+• Calm Zen
+Flip on Calm Zen right from the title screen for no-fail stacking with gentle edge bounces. Pause and finish whenever your tower feels complete.
+
+• Pure Precision
+Turn on Pure Precision inside Courtyard Folio for classic high-stakes stacking with tighter timing windows and no arches.
+
+COLLECT & SHARE
+
+• Start with Amalfi Terracotta and unlock 5 more stone palettes through play: Santorini Cobalt, Provence Lavender, Kyoto Cedar, Cinque Terre Citrus, and Marrakech Riad. No paywalls or loot boxes.
+• Your best tower from each of the last 7 days sits quietly on the distant skyline behind your next run.
+• Save a Monument Postcard of any finished tower, or copy a quick challenge link so friends can beat your exact score.
+
+MADE FOR iPHONE & iPAD
+
+• Up to 120Hz ProMotion and tuned haptics on every drop, slice, and overhang.
+• Gentle acoustic chimes that respect your silent switch and mix cleanly over your music or podcasts.
+• Optional iCloud sync across your Apple devices and Game Center leaderboards for Monument, Daily Tower, Rush 25, and Pure Precision.
+• VoiceOver, Reduce Motion, and high-contrast shape cues built in.
+
+No ads. No popups. No account. Plays 100% offline.
 ```
 
-### What's New in Version 1.0 (for launch / first update)
+### Release Notes Template (App Store Connect hides "What's New" on v1.0; use starting v1.0.1+)
 ```text
-Welcome to TERRACE! Build sun-washed Mediterranean monuments across Monument, Rush 25, Daily Tower, and Calm Flow Zen—100% offline with 120Hz ProMotion, Core Haptics, Courtyard Folio stone unlocks, and 9:16 Monument Postcards.
+Polished Monument, Rush 25, Daily Tower, Calm Zen, and Pure Precision across iPhone and iPad, with tuned haptics, up to 120Hz ProMotion, six unlockable stone palettes, and Monument Postcard exports. Zero ads, 100% offline.
 ```
 
 ### URLs & Support Contact
-- **Privacy Policy URL (Live on GitHub Pages):** `https://tafokints.github.io/terrace/privacy.html` *(source: `terrace-pwa/privacy.html`; or use your custom domain if configured)*
+- **Privacy Policy URL (Live on GitHub Pages):** `https://tafokints.github.io/terrace/privacy.html` *(source: `terrace-pwa/privacy.html`)*
 - **Support URL (Live on GitHub Pages):** `https://tafokints.github.io/terrace/support.html` *(source: `terrace-pwa/support.html`)*
 - **Marketing URL (optional):** `https://tafokints.github.io/terrace/`
-- **Copyright:** `© 2027 <Your Name or Studio LLC>` *(replace before submitting)*
+- **Copyright:** `© 2027 Daniel / Terrace` *(replace with your preferred legal name or studio LLC in App Store Connect before submitting)*
 
 ---
 
@@ -140,38 +152,39 @@ Before publishing in any of the 27 EU storefronts, declare your status in **App 
    open Terrace.xcodeproj
    ```
 3. **Signing & Capabilities (`Terrace` target):**
-   - Select your Apple Developer Team and verify `PRODUCT_BUNDLE_IDENTIFIER` (`io.github.tafokints.terrace`, or customize consistently across `project.yml`, `Info.plist`, `GameModels.swift`, and `apple-app-site-association`).
+   - Select your Apple Developer Team (`YBS2GDU43A`) and verify `PRODUCT_BUNDLE_IDENTIFIER` (`io.github.tafokints.terrace`).
    - Confirm all 4 capabilities are active on your App ID & provisioning profile:
      1. **Game Center**
      2. **iCloud (Key-Value Storage)**
      3. **Associated Domains** (`applinks:tafokints.github.io`)
      4. **Declared Age Range** (`com.apple.developer.declared-age-range`)
-4. **Host Web Companion Files (`terrace-pwa/`):**
-   - Replace `TEAMID` in `terrace-pwa/.well-known/apple-app-site-association` with your 10-character Apple Developer Team ID and serve it over HTTPS with `Content-Type: application/json` (no redirects).
-   - Host `terrace-pwa/privacy.html` and `terrace-pwa/support.html` over HTTPS (and update `support@terracegame.app` if using your own domain).
+4. **Live Web Companion Files (`terrace-pwa/`):**
+   - `terrace-pwa/privacy.html` and `terrace-pwa/support.html` are live at `https://tafokints.github.io/terrace/privacy.html` and `https://tafokints.github.io/terrace/support.html`.
+   - `terrace-pwa/.well-known/apple-app-site-association` is pre-configured for `YBS2GDU43A.io.github.tafokints.terrace` with `/terrace/` paths. Note: for iOS Universal Links to verify against `applinks:tafokints.github.io`, Apple fetches the file from domain root (`https://tafokints.github.io/.well-known/apple-app-site-association`), so copy this file into your `tafokints/tafokints.github.io` user root repository (or your custom domain root) when activating Universal Links.
 5. **Create 4 Game Center Classic Leaderboards (Higher is Better) in App Store Connect → Services → Game Center:**
    - `io.github.tafokints.terrace.lb.monument` — *Monument*
    - `io.github.tafokints.terrace.lb.daily` — *Daily Tower*
    - `io.github.tafokints.terrace.lb.rush` — *Rush 25*
    - `io.github.tafokints.terrace.lb.pure` — *Pure Precision*
-   *(Calm Flow Zen is intentionally unranked.)*
-6. **Capture Required Storefront Screenshots (Real Device or Simulator):**
-   - **iPhone 6.9" Display** (`1320×2868` or `1290×2796`) — mandatory
-   - **iPad 13" Display** (`2064×2752` or `2048×2732`) — mandatory (universal iPad support)
-   - Recommended 5-shot sequence:
-     1. *Title & Courtyard Monument* — "One-Thumb Architectural Stacking"
-     2. *Rush 25 Solar Fever Mid-Run* — "25-Second Solar Fever & Final Bell"
-     3. *Floor-3 Sun-Span Arch & Balcony* — "Cantilever Balconies & Keystones"
-     4. *Courtyard Folio Palettes* — "Unlock 6 Mediterranean Stone Styles"
-     5. *9:16 Monument Postcard* — "Share Postcards & Daily Rivals — Zero Ads"
+   *(Calm Zen is intentionally unranked.)*
+6. **Storefront Screenshots & Product Page Header (Rendered in `app-store-screenshots/`):**
+   - **iPhone 6.9" Display** (`1320×2868` RGB PNG) — mandatory (`app-store-screenshots/iphone-6.9/`)
+   - **iPad 13" Display** (`2064×2752` RGB PNG) — mandatory (`app-store-screenshots/ipad-13/`)
+   - **Product Page Header** (`3840×1646` RGB PNG) — optional (`app-store-screenshots/header/terrace_header_3840x1646.png`)
+   - Verified 5-shot gallery sequence (every gameplay & postcard frame captured from genuine live runs):
+     1. `01_title_courtyard.png` — *"NO ADS · PLAY OFFLINE — Stack sunlit courtyard towers."* (Live 15-story Morning Amalfi Terracotta climb with cantilevered arches, balcony lanterns, Gilded Keystone, unobstructed `THE BELLTOWER — 20` marker & contrasting mid-glide stone slab)
+     2. `02_monument_climb.png` — *"Risk the ledge. Grow terraces."* (Live high-altitude Twilight Santorini Cobalt climb with cantilevered balconies, glowing lanterns & windows, ivy vines & mid-glide cobalt slab)
+     3. `03_rush25_sprint.png` — *"Beat the 25-second rush."* (Live sunlit Cinque Terre Citrus Rush 25 Final-Seconds sprint with full-width Perfects, Solar Fever ×8 badge & mid-glide Coral Fiesta star slab)
+     4. `04_courtyard_folio.png` — *"Unlock six stone palettes."* (Live Morning Provence Lavender tower with terrace lantern + native-parity 6-palette Folio drawer)
+     5. `05_daily_postcard.png` — *"Daily towers. Postcards to share."* (Genuine played Daily #33 Cypress Laurel Monument Postcard with matching brick strip & vintage postmark)
 7. **App Review Notes (Copy-Paste into App Store Connect → App Review Information):**
    ```text
    TERRACE is a 100% offline architectural stacking game requiring no account or login.
 
    Quick Review Guide:
-   • Tap anywhere (or press Start) to drop moving stone slabs. Align within the tolerance window for Perfects, extend overhangs for Courtyard Balconies, and reach every 10th story for a widening Gilded Keystone.
-   • Switch between Monument, Daily Tower, and Rush 25 on the title dock.
-   • Tap the book icon (top-right) to open Courtyard Folio, where you can preview/equip stone palettes, toggle Calm Flow Zen (no-fail) or Pure Precision, toggle iCloud Progress Sync, read the Field Guide, or reset local data.
+   • Tap Build (or tap anywhere once a run starts) to drop moving stone slabs. Align within the tolerance window for Perfects, overhang pale arches for Courtyard Balconies, and reach every 10th story for a widening Gilded Keystone.
+   • Switch between Monument, Daily Tower, and Rush 25 on the title dock, or toggle Calm Zen directly above the mode tabs.
+   • Tap the book icon (top-right) to open Courtyard Folio, where you can equip stone palettes, toggle Calm Zen (no-fail), Pure Precision, or iCloud Progress Sync (Styles tab), or read the Field Guide and use Reset Local Data (Field Guide tab).
    • Photo Library write-only permission is requested only if the player taps Postcard → Save Image after a run.
-   • Declared Age Range is requested only when `AgeRangeService.shared.isEligibleForAgeFeatures` is true in regulated jurisdictions; age signals are never persisted or transmitted off-device and never gate 4+ gameplay.
+   • Declared Age Range is requested only when AgeRangeService.shared.isEligibleForAgeFeatures is true in regulated jurisdictions; age signals are never persisted or transmitted off-device and never gate 4+ gameplay.
    ```
